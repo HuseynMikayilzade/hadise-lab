@@ -15,6 +15,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Header, QrDock } from "./Header";
 import { PresenterControls, type PresenterAction } from "./PresenterControls";
 import { useShortcuts } from "./useShortcuts";
+import { AdminKeyDialog } from "./AdminKeyDialog";
 
 const ADMIN_TOKEN_KEY = "hl:admin-token";
 
@@ -24,13 +25,25 @@ interface ViewResponse {
   view: unknown;
 }
 
+// Açar bu kompüterdə yadda saxlanılır (localStorage): təqdimatdan əvvəl bir dəfə yazılır, yeni tabda yenidən soruşulmur.
 function readToken(): string | null {
   try {
-    return sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    return localStorage.getItem(ADMIN_TOKEN_KEY);
   } catch {
     return null;
   }
 }
+
+function saveToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else localStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    /* yaddaş əlçatan deyil - açar hər dəfə soruşulacaq */
+  }
+}
+
+const WRONG_KEY = "Açar yanlışdır, yenidən yazın.";
 
 export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: string; admin: boolean; demo: boolean; initialExp?: ExperimentId | null }) {
   const presenter = admin || demo;
@@ -39,6 +52,30 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
   const [rehearsalSeed, setRehearsalSeed] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [explainOpen, setExplainOpen] = useState(false);
+  // Admin açarı pəncərəsi: window.prompt açarı açıq göstərirdi, bu isə •••• kimi gizlədir.
+  const [keyDialog, setKeyDialog] = useState<{ error: string | null } | null>(null);
+  const keyResolver = useRef<((token: string | null) => void) | null>(null);
+  const askToken = useCallback(
+    (error: string | null) =>
+      new Promise<string | null>((resolve) => {
+        keyResolver.current?.(null);
+        keyResolver.current = resolve;
+        setKeyDialog({ error });
+      }),
+    [],
+  );
+  const closeKeyDialog = (token: string | null) => {
+    setKeyDialog(null);
+    const resolve = keyResolver.current;
+    keyResolver.current = null;
+    resolve?.(token);
+  };
+
+  // Admin səhifəsi açılan kimi (proyektora çıxarmazdan əvvəl) açarı soruşuruq.
+  useEffect(() => {
+    if (!admin || demo || readToken()) return;
+    void askToken(null).then((token) => token && saveToken(token));
+  }, [admin, demo, askToken]);
 
   // Demo rejimi: vəziyyət yalnız bu brauzerdədir, şəbəkə istifadə olunmur.
   const [demoActive, setDemoActive] = useState<ExperimentId | null>(initialExp ?? "dice");
@@ -106,33 +143,25 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
 
   const runAdmin = useCallback(
     async (action: AdminAction) => {
-      let token = readToken();
-      if (!token) {
-        token = window.prompt("Admin açarını daxil edin")?.trim() ?? "";
-        if (!token) return;
+      let token = readToken() ?? (await askToken(null));
+      let result = token ? await adminRequest<SessionState>(code, token, action) : null;
+      // Yanlış açar: yaddaşdan silinir, pəncərə xəta ilə yenidən açılır və eyni əməliyyat təkrarlanır.
+      for (let attempt = 0; token && result && !result.ok && result.status === 401 && attempt < 3; attempt += 1) {
+        saveToken(null);
+        token = await askToken(WRONG_KEY);
+        result = token ? await adminRequest<SessionState>(code, token, action) : null;
       }
-      const result = await adminRequest<SessionState>(code, token, action);
+      if (!token || !result) return;
       if (!result.ok) {
-        if (result.status === 401) {
-          try {
-            sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-          } catch {
-            /* yox */
-          }
-        }
         setMessage(result.message);
         return;
       }
-      try {
-        sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-      } catch {
-        /* yox */
-      }
+      saveToken(token);
       setMessage("");
       statePoll.apply(result.data);
       void viewPoll.refresh();
     },
-    [code, statePoll, viewPoll],
+    [code, statePoll, viewPoll, askToken],
   );
 
   const patchDemo = useCallback((exp: ExperimentId, patch: Partial<ExperimentControl>) => {
@@ -313,6 +342,7 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
           </div>
         )}
       </footer>
+      {keyDialog && <AdminKeyDialog error={keyDialog.error} onSubmit={(t) => closeKeyDialog(t)} onCancel={() => closeKeyDialog(null)} />}
     </div>
   );
 }
