@@ -50,7 +50,10 @@ export function EngineControls({
           Gizli parametri göstər
         </button>
       )}
-      <label className="ctl ctl-check">
+      <label
+        className="ctl ctl-check"
+        title="Məşq: təsadüfi generator sabit toxumla işləyir - Yenidən başlat-dan sonra eyni nəticələr təkrarlanır (məşq üçün). Real çıxışda söndürün."
+      >
         <input type="checkbox" checked={rehearsalSeed !== null} onChange={(e) => onAction({ kind: "rehearsal", on: e.target.checked })} />
         Məşq
       </label>

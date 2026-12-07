@@ -176,14 +176,27 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
           return void runAdmin({ action: "setMode", exp: active, mode: action.mode });
         case "toggleOpen":
           return void runAdmin({ action: control.status === "closed" ? "open" : "close", exp: active });
-        case "reset":
-          if (window.confirm(`"${EXPERIMENTS[active].title}" üzrə bütün cavablar silinsin?`)) void runAdmin({ action: "reset", exp: active });
+        case "reset": {
+          // Rejimə görə: auditoriya cavabları (server), simulyasiya (brauzerdəki mühərrik) və ya hər ikisi.
+          const resetSim = () => {
+            engine.send({ type: "pause" });
+            engine.send({ type: "newTruth", seed: rehearsalSeed });
+          };
+          if (mode === "auto") return resetSim();
+          const question =
+            mode === "both"
+              ? `"${EXPERIMENTS[active].title}": auditoriyanın cavabları və simulyasiya sıfırlansın?`
+              : `"${EXPERIMENTS[active].title}" üzrə bütün cavablar silinsin?`;
+          if (!window.confirm(question)) return;
+          if (mode === "both") resetSim();
+          void runAdmin({ action: "reset", exp: active });
           return;
+        }
         default:
           return void runAdmin({ action: action.kind, exp: active });
       }
     },
-    [active, control, demo, patchDemo, runAdmin],
+    [active, control, demo, patchDemo, runAdmin, mode, engine, rehearsalSeed],
   );
 
   const onEngine = useCallback(
@@ -342,6 +355,21 @@ function ExplainPanel({ exp, onClose }: { exp: ExperimentId; onClose: () => void
           </ul>
         </div>
       </div>
+      <p className="explain-label">Sınaq necə aparılır</p>
+      <p className="trial-text">{g.trial}</p>
+      <p className="trial-text">
+        <strong>Avtonom: </strong>
+        {g.autoTrial}
+      </p>
+      <p className="explain-label">Necə hesablayırıq</p>
+      <ul className="method">
+        {g.formulas.map((f) => (
+          <li key={f.formula}>
+            <span className="formula math">{f.formula}</span>
+            <span className="meaning">{f.meaning}</span>
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }

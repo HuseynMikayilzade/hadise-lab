@@ -4,6 +4,7 @@ import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart } from "@/components/charts/BarChart";
 import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
+import { joinAz, rank } from "../conclusion-text";
 import type { ProjectorProps } from "../ui-types";
 import { ANSWER_LABELS, optionsFor, QUIZ, type EventTypesSummary, type GeneratedExample, type QuizItem, type QuizView } from "./definition";
 import { OmegaTokens } from "./OmegaTokens";
@@ -91,12 +92,21 @@ export function EventTypesProjector({ audience, sim, mode, control, fast }: Proj
   const conclusion: Conclusion = (() => {
     if (showQuiz && answers > 0 && dist) {
       const opts = optionsFor(item);
-      const top = opts.reduce((a, b) => ((dist[b] ?? 0) > (dist[a] ?? 0) ? b : a));
+      const r = rank(
+        opts.map((o) => `"${ANSWER_LABELS[o]}"`),
+        opts.map((o) => dist[o] ?? 0),
+      );
+      const topShare = Math.max(...opts.map((o) => dist[o] ?? 0)) / answers;
+      const leaders = r.allEqual
+        ? "bütün variantlar eyni sayda seçilib"
+        : r.top.length > 1
+          ? `${joinAz(r.top)} bərabər seçilib (hər biri ${formatPercent(topShare, 0)})`
+          : `ən çox seçilən ${r.top[0]} (${formatPercent(topShare, 0)})`;
       if (!revealed)
         return {
           n: answers,
           state: "forming",
-          text: `Sual ${step + 1}: ${formatInt(answers)} cavab, ən çox seçilən "${ANSWER_LABELS[top]}" (${formatPercent((dist[top] ?? 0) / answers, 0)}). Düzgün cavab "Cavabı göstər" ilə açılacaq.`,
+          text: `Sual ${step + 1}: ${formatInt(answers)} cavab, ${leaders}. Düzgün cavab "Cavabı göstər" ilə açılacaq.`,
         };
       const right = (dist[item.answer] ?? 0) / answers;
       return {

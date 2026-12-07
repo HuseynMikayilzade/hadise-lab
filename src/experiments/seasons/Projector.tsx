@@ -5,6 +5,7 @@ import { BarChart, type Bar } from "@/components/charts/BarChart";
 import { Legend } from "@/components/charts/Legend";
 import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatProbability } from "@/lib/format";
+import { joinAz, rank } from "../conclusion-text";
 import type { ProjectorProps } from "../ui-types";
 import { SEASONS, type SeasonsSummary, type SeasonsView } from "./definition";
 
@@ -71,6 +72,12 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
 
   let takeaway: string | null = null;
   const conclusion: Conclusion = (() => {
+    if (view.n === 0 && mode === "both" && simView && simView.n > 0)
+      return {
+        n: simView.n,
+        state: "forming",
+        text: `Auditoriyadan hələ cavab yoxdur - telefonda fəslinizi seçin. Simulyasiya (${formatInt(simView.n)} nümunə): ${verdict(simView)}`,
+      };
     if (view.n === 0)
       return {
         state: "waiting",
@@ -79,10 +86,17 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
             ? "\"Başlat\" basın: kompüter fəsilləri seçəcək, paylar və onların cəmi burada izlənəcək."
             : "Telefonda doğulduğunuz fəsli seçin: hər fəslin payı və cəmlərinin 1 olması burada izlənəcək.",
       };
-    const order = shares.map((p, i) => ({ p, i })).sort((a, b) => b.p - a.p);
-    const top = order[0];
-    const low = order[order.length - 1];
-    let text = `${formatInt(view.n)} cavab: ən çox ${SEASONS[top.i].label} (${formatProbability(top.p)}), ən az ${SEASONS[low.i].label} (${formatProbability(low.p)}). Paylar cəmi 1-dir: fəsillər tam qrup təşkil edir. `;
+    const labels = SEASONS.map((s) => s.label);
+    const r = rank(labels, view.counts);
+    const maxShare = Math.max(...shares);
+    const minShare = Math.min(...shares);
+    let text = `${formatInt(view.n)} cavab: `;
+    if (r.allEqual) text += `bütün fəsillər bərabərdir (hər biri ${formatProbability(maxShare)}). `;
+    else {
+      text += `ən çox ${joinAz(r.top)} (${r.top.length > 1 ? "hər biri " : ""}${formatProbability(maxShare)})`;
+      text += r.zero.length > 0 ? `; hələ seçilməyən: ${joinAz(r.zero)}. ` : `, ən az ${joinAz(r.low)} (${r.low.length > 1 ? "hər biri " : ""}${formatProbability(minShare)}). `;
+    }
+    text += "Paylar cəmi 1-dir: fəsillər tam qrup təşkil edir. ";
     if (view.chi.kind === "insufficient") text += `Bərabər imkanlılığı yoxlamaq üçün daha ${view.chi.minN - view.n} cavab lazımdır.`;
     else
       text += view.chi.reject
@@ -103,21 +117,19 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
       hero={<Partition view={view} />}
       side={
         <>
-          <div className="key-row">
+          <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
             <KeyNumber label={mode === "both" ? "auditoriya (n)" : mode === "auto" ? "nümunə (n)" : "cavab (n)"}>
               <AnimatedNumber value={view.n} format={formatInt} fast={fast} />
             </KeyNumber>
+            {mode === "both" && simView && (
+              <KeyNumber label="simulyasiya (n)" tone="sim">
+                <AnimatedNumber value={simView.n} format={formatInt} fast={fast} />
+              </KeyNumber>
+            )}
             <KeyNumber label={<span className="math">ΣP</span>} tone="correct">
               {view.n > 0 ? formatProbability(shares.reduce((s, p) => s + p, 0)) : "-"}
             </KeyNumber>
           </div>
-          {mode === "both" && simView && (
-            <div className="key-row">
-              <KeyNumber label="simulyasiya (n)" tone="sim">
-                <AnimatedNumber value={simView.n} format={formatInt} fast={fast} />
-              </KeyNumber>
-            </div>
-          )}
           {view.n > 0 && <p className="identity math">{sumText} = 1</p>}
           <div className="mini-chart">
             <p className="chart-title">Bərabər imkanlıdırmı? Hər pay 0,25 ilə müqayisədə</p>
@@ -138,11 +150,6 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
               ]}
             />
           </div>
-          <p className="detail-line">
-            {mode === "both" ? "Auditoriya: " : ""}
-            {verdict(view)}
-          </p>
-          {mode === "both" && simView && <p className="detail-line">Simulyasiya: {verdict(simView)}</p>}
         </>
       }
       takeaway={takeaway}

@@ -105,6 +105,14 @@ export function PhoneApp({ code }: { code: string }) {
                 <li key={s}>{s}</li>
               ))}
             </ol>
+            <p>
+              <strong>Bir sınaq: </strong>
+              {LAB_GUIDES[shown].trial}
+            </p>
+            <p>
+              <strong>Necə hesablanır: </strong>
+              <span className="math">{LAB_GUIDES[shown].formulas[0].formula}</span> - {LAB_GUIDES[shown].formulas[0].meaning}
+            </p>
           </details>
           <ErrorBoundary resetKey={`${shown}:${control.epoch}`}>
           <Phone

@@ -24,7 +24,7 @@ const STATE_LABEL: Record<Conclusion["state"], string> = {
 
 function ConclusionCard({ conclusion }: { conclusion: Conclusion }) {
   return (
-    <section className={`conclusion state-${conclusion.state}`} aria-live="polite" aria-label="Canlı nəticə">
+    <section className={`live-conclusion state-${conclusion.state}`} aria-live="polite" aria-label="Canlı nəticə">
       <p className="conclusion-head">
         <span className="conclusion-title">Nəticə</span>
         {conclusion.n !== undefined && conclusion.state !== "waiting" && <span className="conclusion-n">n = {formatInt(conclusion.n)}</span>}

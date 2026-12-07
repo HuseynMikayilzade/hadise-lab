@@ -9,6 +9,7 @@ import { linearScale, linePath } from "@/components/charts/scale";
 import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
 import { birthdayCurve, birthdayMatchProbability } from "@/lib/stats/birthday";
+import { joinAz, rank } from "../conclusion-text";
 import type { ProjectorProps } from "../ui-types";
 import { birthday, GUESS_OPTIONS, guessBucketFor, type BirthdaySummary, type BirthdayView } from "./definition";
 
@@ -92,9 +93,14 @@ export function BirthdayProjector({ audience, sim, mode, control, fast, presente
     let stable = false;
     if (showAudience && audience.n > 0) {
       count = audience.n;
-      const popular = GUESS_OPTIONS.map((g) => ({ g, c: audience.guesses[g.id] ?? 0 })).sort((a, b) => b.c - a.c)[0];
+      const guessCounts = GUESS_OPTIONS.map((g) => audience.guesses[g.id] ?? 0);
+      const r = rank(
+        GUESS_OPTIONS.map((g) => g.label),
+        guessCounts,
+      );
+      const popular = audience.guessTotal === 0 ? "hələ təxmin yoxdur" : r.top.length > 1 ? `ən çox seçilənlər (bərabər): ${joinAz(r.top)}` : `ən çox seçilən təxmin: ${r.top[0]}`;
       if (!revealed) {
-        parts.push(`${formatInt(audience.n)} nəfər qoşulub. Ən çox seçilən təxmin: ${popular.c > 0 ? popular.g.label : "-"}. Düzgün cavab "Cavabı göstər" ilə açılacaq.`);
+        parts.push(`${formatInt(audience.n)} nəfər qoşulub, ${popular}. Düzgün cavab "Cavabı göstər" ilə açılacaq.`);
       } else {
         const right = audience.guessTotal > 0 ? (audience.guesses[guessBucketFor(exact)] ?? 0) / audience.guessTotal : 0;
         parts.push(

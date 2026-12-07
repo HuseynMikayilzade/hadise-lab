@@ -53,6 +53,11 @@ describe("lab guides", () => {
   it.each(EXPERIMENT_IDS)("%s has a complete guide pointing at a real slide", (id) => {
     const g = LAB_GUIDES[id];
     expect(g).toBeDefined();
+    // Sınağın necə aparıldığı və necə hesablandığı izah olunmalıdır.
+    expect(g.trial.length).toBeGreaterThan(20);
+    expect(g.autoTrial.length).toBeGreaterThan(20);
+    expect(g.formulas.length).toBeGreaterThan(0);
+    for (const f of g.formulas) expect(f.formula && f.meaning).toBeTruthy();
     for (const s of [g.slide, ...(g.relatedSlides ?? [])]) {
       expect(s).toBeGreaterThanOrEqual(1);
       expect(s).toBeLessThanOrEqual(20);
