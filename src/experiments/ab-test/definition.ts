@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { betaFromCounts, type BetaPosterior } from "@/lib/engine/conjugate";
 import { seededRng } from "@/lib/engine/rng";
@@ -111,7 +112,7 @@ export function chooseVariantForVisitor(arms: readonly ArmState[], rng: Paramete
 export const abTest: ExperimentDefinition<AbTypes> = {
   id: "ab-test",
   title: "Ağıllı A/B test",
-  slideRef: "Slayd 21-25: şərti ehtimal, Bayes, A/B testlər",
+  slideRef: slideLabel("ab-test"),
   phoneInstruction: "Saytın ziyarətçisi kimi reklama baxın: maraqlıdırsa klik edin.",
   phoneDuringAuto: "participate",
   inputSchema: z.object({ clicked: z.boolean() }),

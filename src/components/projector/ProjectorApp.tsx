@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXPERIMENTS } from "@/experiments/registry";
+import { LAB_FLOW, LAB_GUIDES, LAB_PURPOSE } from "@/experiments/guide";
 import { PROJECTORS } from "@/experiments/registry.projector";
 import { EXPERIMENT_IDS, type ExperimentControl, type ExperimentId } from "@/experiments/types";
 import { SPEEDS, type Speed } from "@/engine-worker/protocol";
@@ -30,15 +31,16 @@ function readToken(): string | null {
   }
 }
 
-export function ProjectorApp({ code, admin, demo }: { code: string; admin: boolean; demo: boolean }) {
+export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: string; admin: boolean; demo: boolean; initialExp?: ExperimentId | null }) {
   const presenter = admin || demo;
   const [joinUrl, setJoinUrl] = useState("");
   const [qrLarge, setQrLarge] = useState(!demo);
   const [rehearsalSeed, setRehearsalSeed] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [explainOpen, setExplainOpen] = useState(false);
 
   // Demo rejimi: vəziyyət yalnız bu brauzerdədir, şəbəkə istifadə olunmur.
-  const [demoActive, setDemoActive] = useState<ExperimentId | null>("dice");
+  const [demoActive, setDemoActive] = useState<ExperimentId | null>(initialExp ?? "dice");
   const [demoControls, setDemoControls] = useState<Record<ExperimentId, ExperimentControl>>(
     () => Object.fromEntries(EXPERIMENT_IDS.map((id) => [id, { ...DEFAULT_CONTROL, mode: "auto" }])) as Record<ExperimentId, ExperimentControl>,
   );
@@ -63,6 +65,14 @@ export function ProjectorApp({ code, admin, demo }: { code: string; admin: boole
   const audienceView = viewPoll.data?.view ?? null;
 
   const engineOn = active !== null && mode !== "audience";
+
+  // Eksperiment dəyişəndə izah paneli bir neçə saniyəlik özü açılır (auditoriya konteksti görsün).
+  useEffect(() => {
+    if (!active || window.matchMedia("(max-width: 900px)").matches) return;
+    setExplainOpen(true);
+    const t = window.setTimeout(() => setExplainOpen(false), 9000);
+    return () => window.clearTimeout(t);
+  }, [active]);
   const engine = useEngine(active, engineOn, rehearsalSeed);
   const snapshot = engineOn ? engine.snapshot : null;
 
@@ -192,6 +202,7 @@ export function ProjectorApp({ code, admin, demo }: { code: string; admin: boole
     r: () => def?.hasReveal && onPresenter({ kind: control && control.reveal > control.step ? "hide" : "reveal" }),
     c: () => onPresenter({ kind: "toggleOpen" }),
     q: () => setQrLarge((v) => !v),
+    i: () => setExplainOpen((v) => !v),
     " ": () => engineOn && onEngine({ kind: "toggleRun" }),
     s: () => engineOn && onEngine({ kind: "step" }),
     "+": () => engineOn && changeSpeed(1),
@@ -210,8 +221,17 @@ export function ProjectorApp({ code, admin, demo }: { code: string; admin: boole
     if (!active || !control || !Projector || !mode) {
       return (
         <div className="lobby">
-          <h2>Hadisə laboratoriyası</h2>
-          <p>Növbəti eksperiment tezliklə başlayır.</p>
+          <h2>Ehtimal laboratoriyası</h2>
+          <p className="lobby-lead">{LAB_PURPOSE}</p>
+          <ol className="flow compact">
+            {LAB_FLOW.map((step, i) => (
+              <li key={step.title}>
+                <span className="flow-num">{i + 1}</span>
+                <strong>{step.title}</strong>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       );
     }
@@ -240,10 +260,13 @@ export function ProjectorApp({ code, admin, demo }: { code: string; admin: boole
         rehearsalSeed={engineOn ? rehearsalSeed : null}
         qrLarge={qrLarge}
         onToggleQr={() => setQrLarge((v) => !v)}
+        explainOpen={explainOpen}
+        onToggleExplain={active ? () => setExplainOpen((v) => !v) : null}
         offline={!demo && (statePoll.failed || viewPoll.failed)}
       />
       <main className="proj-main">
         {hero}
+        {explainOpen && active && !showQrDock && <ExplainPanel exp={active} onClose={() => setExplainOpen(false)} />}
         {showQrDock && <QrDock joinUrl={joinUrl} onClose={() => setQrLarge(false)} />}
         {engine.failure && <p className="notice">{engine.failure}</p>}
       </main>
@@ -258,5 +281,39 @@ export function ProjectorApp({ code, admin, demo }: { code: string; admin: boole
         )}
       </footer>
     </div>
+  );
+}
+
+/** Aktiv laboratoriyanın qısa izahı: məqsəd və nəyə baxmaq lazımdır ("I" düyməsi). */
+function ExplainPanel({ exp, onClose }: { exp: ExperimentId; onClose: () => void }) {
+  const g = LAB_GUIDES[exp];
+  return (
+    <aside className="explain-panel" aria-label="Laboratoriyanın izahı">
+      <div className="explain-head">
+        <p className="eyebrow">Slayd {g.slide} · {g.concept}</p>
+        <button type="button" className="ctl" onClick={onClose} aria-keyshortcuts="I">
+          Bağla
+        </button>
+      </div>
+      <p className="explain-goal">{g.goal}</p>
+      <div className="explain-cols">
+        <div>
+          <p className="explain-label">Auditoriya nə edir</p>
+          <ol>
+            {g.audienceSteps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <p className="explain-label">Ekranda nəyə baxın</p>
+          <ul>
+            {g.watchFor.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
   );
 }

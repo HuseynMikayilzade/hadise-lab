@@ -16,6 +16,8 @@ export function Header({
   qrLarge,
   onToggleQr,
   offline,
+  explainOpen = false,
+  onToggleExplain = null,
 }: {
   joinUrl: string;
   participants: number | null;
@@ -26,6 +28,8 @@ export function Header({
   qrLarge: boolean;
   onToggleQr: () => void;
   offline: boolean;
+  explainOpen?: boolean;
+  onToggleExplain?: (() => void) | null;
 }) {
   const shortUrl = joinUrl.replace(/^https?:\/\//, "");
   return (
@@ -48,6 +52,11 @@ export function Header({
         </div>
       )}
       <div className="header-title">{title && <h1>{title}</h1>}</div>
+      {onToggleExplain && (
+        <button type="button" className={`ctl explain-toggle ${explainOpen ? "active" : ""}`} onClick={onToggleExplain} aria-pressed={explainOpen} aria-keyshortcuts="I">
+          İzah
+        </button>
+      )}
       <div className="badges">
         {mode && <span className={`badge badge-mode mode-${mode}`}>{RUN_MODE_LABELS[mode]}</span>}
         {demo && <span className="badge badge-demo">Demo</span>}

@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import type { Estimate } from "@/lib/probability";
 import { decodePoint, encodePoint, estimatePi, insideCircle, randomPoint, type Point } from "@/lib/stats/montecarlo";
@@ -49,7 +50,7 @@ export type PiTypes = {
 export const monteCarlo: ExperimentDefinition<PiTypes> = {
   id: "monte-carlo",
   title: "Monte Karlo: π-ni tapaq",
-  slideRef: "Slayd 14: həndəsi ehtimal",
+  slideRef: slideLabel("monte-carlo"),
   phoneInstruction: "Kvadrata 100 təsadüfi nöqtə atın.",
   phoneDuringAuto: "watch",
   inputSchema: z.object({}).strict(),

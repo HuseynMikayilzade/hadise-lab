@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { accuracy, createLogistic, predictProbability, trainStep, type LogisticModel } from "@/lib/engine/logistic";
 import { longestRun, randomSequence, sequenceFeatures, SEQUENCE_LENGTH, SEQUENCE_PATTERN, switchCount } from "@/lib/stats/runs";
@@ -95,7 +96,7 @@ const EXPECTED_SWITCHES = switchDistribution();
 export const randomSeq: ExperimentDefinition<SequenceTypes> = {
   id: "random-seq",
   title: "Təsadüfi ardıcıllıq yaz",
-  slideRef: "Slayd 13-14, 25: statistik tərif, tətbiq",
+  slideRef: slideLabel("random-seq"),
   phoneInstruction: "Sikkəni 20 dəfə \"atdığınızı\" təsəvvür edin: G (gerb) və ya R (rəqəm) yazın.",
   phoneDuringAuto: "participate",
   inputSchema: z.object({ sequence: z.string().regex(SEQUENCE_PATTERN) }),

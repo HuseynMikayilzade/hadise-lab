@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import type { RandomSource } from "@/lib/engine/rng";
 import type { ExperimentDefinition } from "../types";
@@ -126,7 +127,7 @@ const emptyDistribution = () => Object.fromEntries(ALL_ANSWERS.map((a) => [a, 0]
 export const eventTypes: ExperimentDefinition<EventTypesTypes> = {
   id: "event-types",
   title: "Hadisənin növünü tap",
-  slideRef: "Slayd 7-8: hadisələrin növləri, birgə və birgə olmayan hadisələr",
+  slideRef: slideLabel("event-types"),
   phoneInstruction: "Hadisənin növünü seçin.",
   phoneDuringAuto: "participate",
   inputSchema: z

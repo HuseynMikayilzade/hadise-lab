@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { bernoulli, uniform } from "@/lib/engine/samplers";
 import {
@@ -75,7 +76,7 @@ const PATIENT_MAX_TESTS = 6;
 export const bayesTest: ExperimentDefinition<BayesTypes> = {
   id: "bayes-test",
   title: "Test müsbətdir - xəstəsən?",
-  slideRef: "Slayd 22-24: tam ehtimal düsturu və Bayes düsturu",
+  slideRef: slideLabel("bayes-test"),
   phoneInstruction: "Ssenarini oxuyun və ehtimalı təxmin edin.",
   phoneDuringAuto: "watch",
   inputSchema: z.object({ guess: z.number().int().min(0).max(100) }),

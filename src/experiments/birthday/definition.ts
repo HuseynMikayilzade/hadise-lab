@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { birthdayMatchProbability, DAYS_IN_YEAR, simulateGroupHasMatch } from "@/lib/stats/birthday";
 import type { ExperimentDefinition } from "../types";
@@ -84,7 +85,7 @@ export type BirthdayTypes = {
 export const birthday: ExperimentDefinition<BirthdayTypes> = {
   id: "birthday",
   title: "Doğum günü paradoksu",
-  slideRef: "Slayd 11-12: əks hadisə, P(Ā) = 1 - P(A)",
+  slideRef: slideLabel("birthday"),
   phoneInstruction: "Yalnız gün və ayı daxil edin - il və ad lazım deyil.",
   phoneDuringAuto: "watch",
   inputSchema: z

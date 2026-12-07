@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import {
   assessIndependence,
@@ -87,7 +88,7 @@ export type VennTypes = {
 export const venn: ExperimentDefinition<VennTypes> = {
   id: "venn",
   title: "Canlı Venn",
-  slideRef: "Slayd 9-12, 18-21: əməllər, aksiomlardan nəticələr, şərti ehtimal",
+  slideRef: slideLabel("venn"),
   phoneInstruction: "İki suala cavab verin - hər cavab bir sınaqdır.",
   phoneDuringAuto: "watch",
   inputSchema: z.object({ a: z.boolean(), b: z.boolean() }),
