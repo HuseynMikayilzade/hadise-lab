@@ -1,4 +1,39 @@
 import type { ReactNode } from "react";
+import { formatInt } from "@/lib/format";
+
+/**
+ * Canlı nəticə: hər yeni məlumatla yenidən hesablanır.
+ * waiting - hələ məlumat yoxdur; forming - az məlumat, nəticə dəyişə bilər; stable - n kifayət qədər böyükdür.
+ */
+export interface Conclusion {
+  text: string;
+  n?: number;
+  state: "waiting" | "forming" | "stable";
+}
+
+/** n-ə görə nəticənin etibarlılıq vəziyyəti (eşiklər eksperimentə görə dəyişə bilər). */
+export function conclusionState(n: number, forming = 1, stable = 30): Conclusion["state"] {
+  return n < forming ? "waiting" : n < stable ? "forming" : "stable";
+}
+
+const STATE_LABEL: Record<Conclusion["state"], string> = {
+  waiting: "məlumat gözlənilir",
+  forming: "formalaşır - dəyişə bilər",
+  stable: "sabitləşib",
+};
+
+function ConclusionCard({ conclusion }: { conclusion: Conclusion }) {
+  return (
+    <section className={`conclusion state-${conclusion.state}`} aria-live="polite" aria-label="Canlı nəticə">
+      <p className="conclusion-head">
+        <span className="conclusion-title">Nəticə</span>
+        {conclusion.n !== undefined && conclusion.state !== "waiting" && <span className="conclusion-n">n = {formatInt(conclusion.n)}</span>}
+        <span className="conclusion-state">{STATE_LABEL[conclusion.state]}</span>
+      </p>
+      <p className="conclusion-text">{conclusion.text}</p>
+    </section>
+  );
+}
 
 /**
  * Eksperimentin ekran sahəsi: solda əsas vizual (hero), sağda əsas rəqəmlər,
@@ -10,11 +45,14 @@ export function Stage({
   instruction,
   takeaway,
   toolbar,
+  conclusion,
 }: {
   hero: ReactNode;
   side: ReactNode;
   instruction?: string;
   takeaway?: string | null;
+  /** Canlı nəticə kartı (sağ panelin altında). */
+  conclusion?: Conclusion | null;
   toolbar?: ReactNode;
 }) {
   return (
@@ -28,7 +66,10 @@ export function Stage({
         )}
         <div className="hero-body">{hero}</div>
       </section>
-      <aside className="side">{side}</aside>
+      <aside className="side">
+        {side}
+        {conclusion && <ConclusionCard conclusion={conclusion} />}
+      </aside>
       {takeaway && (
         <p className="takeaway" role="status">
           {takeaway}

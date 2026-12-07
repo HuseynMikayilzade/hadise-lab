@@ -3,7 +3,7 @@
 import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart, type Bar } from "@/components/charts/BarChart";
 import { Legend } from "@/components/charts/Legend";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatProbability } from "@/lib/format";
 import type { ProjectorProps } from "../ui-types";
 import { SEASONS, type SeasonsSummary, type SeasonsView } from "./definition";
@@ -69,7 +69,28 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
   const shares = view.counts.map((c) => (view.n > 0 ? c / view.n : 0));
   const sumText = shares.map((p) => formatProbability(p)).join(" + ");
 
-  let takeaway: string | null = view.n > 0 ? "Fəsillər cüt-cüt kəsişmir və birləşməsi Ω-dır: tam qrup. Ehtimallar cəmi 1-dir (normallaşdırma aksiomu)." : null;
+  let takeaway: string | null = null;
+  const conclusion: Conclusion = (() => {
+    if (view.n === 0)
+      return {
+        state: "waiting",
+        text:
+          mode === "auto"
+            ? "\"Başlat\" basın: kompüter fəsilləri seçəcək, paylar və onların cəmi burada izlənəcək."
+            : "Telefonda doğulduğunuz fəsli seçin: hər fəslin payı və cəmlərinin 1 olması burada izlənəcək.",
+      };
+    const order = shares.map((p, i) => ({ p, i })).sort((a, b) => b.p - a.p);
+    const top = order[0];
+    const low = order[order.length - 1];
+    let text = `${formatInt(view.n)} cavab: ən çox ${SEASONS[top.i].label} (${formatProbability(top.p)}), ən az ${SEASONS[low.i].label} (${formatProbability(low.p)}). Paylar cəmi 1-dir: fəsillər tam qrup təşkil edir. `;
+    if (view.chi.kind === "insufficient") text += `Bərabər imkanlılığı yoxlamaq üçün daha ${view.chi.minN - view.n} cavab lazımdır.`;
+    else
+      text += view.chi.reject
+        ? `χ² testi (p = ${formatDecimal(view.chi.pValue, 3)}): fəsillər bərabər imkanlı deyil.`
+        : `χ² testi (p = ${formatDecimal(view.chi.pValue, 3)}): fəsillərin bərabər imkanlı olmasına zidd əlamət yoxdur.`;
+    if (mode === "both" && simView && simView.n > 0) text += ` Simulyasiya (${formatInt(simView.n)}): ${verdict(simView)}`;
+    return { n: view.n, state: conclusionState(view.n, 1, 20), text };
+  })();
   if (truth && simView) {
     const maxDeviation = Math.max(...truth.probabilities.map((p) => Math.abs(p - 0.25)));
     const subtle = simView.chi.kind === "ok" && simView.chi.reject && maxDeviation < 0.06;
@@ -125,6 +146,7 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }

@@ -6,7 +6,7 @@ import { BarChart, type Bar } from "@/components/charts/BarChart";
 import { ConvergenceChart, type ConvergenceSeries } from "@/components/charts/ConvergenceChart";
 import { Legend } from "@/components/charts/Legend";
 import { useAudienceHistory } from "@/components/hooks/useAudienceHistory";
-import { KeyNumber, Segmented, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Segmented, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatProbability } from "@/lib/format";
 import { wilsonInterval } from "@/lib/probability";
 import type { ProjectorProps } from "../ui-types";
@@ -69,7 +69,28 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
   if (mode !== "audience" && sim) series.push(eventSeries("sim", "Simulyasiya", "sim", sim.history, event.faces));
   const trueP = truth ? eventCount(truth.probabilities, event.faces) : null;
 
-  let takeaway: string | null = n >= 30 ? `n böyüdükcə W(A) = m/n klassik P(A) = ${formatProbability(classical)} ətrafında sabitləşir: statistik tərif klassik tərifə yaxınlaşır.` : null;
+  let takeaway: string | null = null;
+  const conclusion: Conclusion = (() => {
+    if (n === 0)
+      return {
+        state: "waiting",
+        text:
+          mode === "auto"
+            ? `"Başlat" basın: kompüter zər atacaq və "${event.label}" hadisəsinin nisbi tezliyi W(A) = m/n burada klassik P(A) = ${formatProbability(classical)} ilə müqayisə ediləcək.`
+            : `Telefonda zər atın: hər atışdan sonra W(A) = m/n yenilənəcək və klassik P(A) = ${formatProbability(classical)} ilə müqayisə ediləcək.`,
+      };
+    const w = m / n;
+    const ci = wilsonInterval(m, n);
+    const inside = !ci || (classical >= ci.lower && classical <= ci.upper);
+    let text = `${formatInt(n)} atışdan sonra W(A) = ${formatProbability(w)}, klassik P(A) = ${formatProbability(classical)}, fərq ${formatProbability(Math.abs(w - classical))}. `;
+    text += inside
+      ? "Klassik ehtimal 95% intervalın içindədir: təcrübə klassik tərifi təsdiqləyir."
+      : "Klassik ehtimal 95% intervaldan kənardadır: zər qərəzli ola bilər (və ya bu, nadir təsadüfdür).";
+    if (mode === "both" && simView && simView.n > 0)
+      text += ` Simulyasiya (${formatInt(simView.n)} atış): W(A) = ${formatProbability(eventCount(simView.counts, event.faces) / simView.n)}.`;
+    if (n < 30) text += " Atış az olduğundan nəticə hələ dəyişə bilər.";
+    return { n, state: conclusionState(n, 1, 30), text };
+  })();
   if (truth && simView && sim) {
     const maxError = Math.max(...sim.posteriors.map((p, i) => Math.abs(p.value - truth.probabilities[i])));
     takeaway =
@@ -148,6 +169,7 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }

@@ -175,6 +175,21 @@ button, input, select { font: inherit; color: inherit; }
 .chart-stack { display: grid !important; grid-template-rows: 1fr 1fr; gap: 6px; }
 
 .side { padding: clamp(12px, 1.8vh, 24px) clamp(14px, 1.4vw, 24px); display: flex; flex-direction: column; gap: clamp(8px, 1.3vh, 16px); }
+.conclusion {
+  margin-top: auto; background: var(--canvas, #f4f8f8); border-radius: var(--radius-control); border-left: 6px solid var(--highlight);
+  padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.2vw, 18px); display: flex; flex-direction: column; gap: 6px;
+  transition: border-color var(--t-med) var(--ease);
+}
+.conclusion.state-waiting { border-left-color: var(--muted); }
+.conclusion.state-stable { border-left-color: var(--correct); }
+.conclusion-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.conclusion-title { font-weight: 800; color: var(--heading); font-size: clamp(15px, min(2vh, 1.13vw), 22px); text-transform: uppercase; letter-spacing: 0.04em; }
+.conclusion-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); font-size: clamp(14px, min(1.8vh, 1vw), 19px); }
+.conclusion-state { margin-left: auto; font-size: clamp(12px, min(1.5vh, 0.85vw), 15px); color: var(--muted); }
+.conclusion-state::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: currentColor; vertical-align: middle; }
+.state-forming .conclusion-state { color: #8a6200; }
+.state-stable .conclusion-state { color: var(--correct); }
+.conclusion-text { font-size: clamp(15px, min(2vh, 1.13vw), 22px); line-height: 1.4; }
 .key-row { display: flex; gap: clamp(12px, 1.4vw, 24px); flex-wrap: wrap; }
 .key-row > .key-number { flex: 1 1 140px; min-width: 0; }
 .key-number { min-width: 0; }
