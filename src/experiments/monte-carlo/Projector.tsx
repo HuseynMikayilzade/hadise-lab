@@ -6,7 +6,7 @@ import { ConvergenceChart } from "@/components/charts/ConvergenceChart";
 import { Legend } from "@/components/charts/Legend";
 import { LinesChart } from "@/components/charts/LinesChart";
 import { useAudienceHistory } from "@/components/hooks/useAudienceHistory";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatProbability } from "@/lib/format";
 import type { ProjectorProps } from "../ui-types";
 import type { PiSummary, PiView } from "./definition";
@@ -25,6 +25,21 @@ export function MonteCarloProjector({ audience, sim, mode, fast }: ProjectorProp
   const inside = main?.inside ?? 0;
   const p = total > 0 ? inside / total : null;
   const autoView = mode === "auto" && sim;
+  const conclusion: Conclusion = (() => {
+    if (total === 0 || !main?.pi)
+      return {
+        state: "waiting",
+        text:
+          mode === "auto"
+            ? "\"Başlat\" basın: kompüter nöqtələr atacaq və π ≈ 4·(dairədəki / bütün nöqtələr) burada hesablanacaq."
+            : "Telefonda nöqtə atın: π ≈ 4·(dairədəki / bütün nöqtələr) hər nöqtədən sonra yenilənəcək.",
+      };
+    const est = main.pi.value;
+    const err = Math.abs(est - Math.PI);
+    const covered = Math.PI >= main.pi.interval.lower && Math.PI <= main.pi.interval.upper;
+    const text = `${formatInt(total)} nöqtədən ${formatInt(inside)}-i dairədədir: π ≈ ${formatDecimal(est, 4)} (həqiqi π = 3,1416, xəta ${formatDecimal(err, 4)}). ${covered ? "Həqiqi π 95% intervalın içindədir." : "Həqiqi π hələ intervaldan kənardadır."} Dəqiqliyi 10 dəfə artırmaq üçün 100 dəfə çox nöqtə lazımdır.`;
+    return { n: total, state: conclusionState(total, 1, 1000), text };
+  })();
 
   const errorSeries = autoView
     ? [
@@ -104,11 +119,7 @@ export function MonteCarloProjector({ audience, sim, mode, fast }: ProjectorProp
           />
         </>
       }
-      takeaway={
-        main?.pi && total >= 1000
-          ? `${formatInt(total)} nöqtə ilə π ≈ ${formatDecimal(main.pi.value, 4)} (həqiqi π = 3,1416). Xəta 1/√n kimi azalır: 100 dəfə çox nöqtə - 10 dəfə dəqiq.`
-          : null
-      }
+      conclusion={conclusion}
     />
   );
 }

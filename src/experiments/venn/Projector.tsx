@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart, type Bar } from "@/components/charts/BarChart";
 import { Legend } from "@/components/charts/Legend";
-import { KeyNumber, Segmented, Stage } from "@/components/projector/Stage";
+import { KeyNumber, Segmented, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatProbability } from "@/lib/format";
 import type { EventCounts } from "@/lib/probability";
 import type { ProjectorProps } from "../ui-types";
@@ -68,7 +68,23 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
     (s): s is { b: Bar; notB: Bar } => s !== null,
   );
 
-  let takeaway: string | null = n >= 10 ? verdictText(main!) : null;
+  let takeaway: string | null = null;
+  const conclusion: Conclusion = (() => {
+    if (n === 0 || !main)
+      return {
+        state: "waiting",
+        text:
+          mode === "auto"
+            ? "\"Başlat\" basın: kompüter A və B hadisələrini yaradacaq, onların əlaqəsi burada izlənəcək."
+            : "Telefonda iki suala cavab verin: A, B, A ∩ B payları və A-nın B-dən asılı olub-olmadığı burada izlənəcək.",
+      };
+    const { aOnly, bOnly, both, neither } = counts;
+    let text = `${formatInt(n)} cavab: ${facts.symbol} = ${formatProbability(facts.m / n)}. `;
+    if (both + bOnly > 0 && aOnly + neither > 0)
+      text += `P(A | B) = ${formatProbability(both / (both + bOnly))}, P(A | B̄) = ${formatProbability(aOnly / (aOnly + neither))}. `;
+    text += verdictText(main);
+    return { n, state: main.verdict.kind === "insufficient" ? "forming" : "stable", text };
+  })();
   if (truth && simView) {
     const or = simView.oddsRatio;
     takeaway = `Gizli həqiqət: ${truth.independent ? "A və B asılı deyildi (OR = 1)" : `A və B asılı idi (OR = ${formatDecimal(truth.oddsRatio, 2)})`}. ${formatInt(total(simView.counts))} sınaqdan sonra öyrənilən OR = ${or ? `${formatDecimal(or.value, 2)}, 95% interval [${formatDecimal(or.interval.lower, 2)}; ${formatDecimal(or.interval.upper, 2)}]` : "-"}.`;
@@ -82,13 +98,27 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
       side={
         <>
           <div className="key-row">
-            <KeyNumber label="sınaq (n)">
+            <KeyNumber label={mode === "both" ? "auditoriya (n)" : "sınaq (n)"}>
               <AnimatedNumber value={n} format={formatInt} fast={fast} />
             </KeyNumber>
             <KeyNumber label={<span className="math">{facts.symbol}</span>} tone="truth" detail={`${facts.m} / ${n}`}>
               <AnimatedNumber value={n > 0 ? facts.m / n : null} format={(v) => formatProbability(v)} fast={fast} />
             </KeyNumber>
           </div>
+          {mode === "both" && simView && (() => {
+            const simN = total(simView.counts);
+            const simFacts = operationFacts(op, simView.counts);
+            return (
+              <div className="key-row">
+                <KeyNumber label="simulyasiya (n)" tone="sim">
+                  <AnimatedNumber value={simN} format={formatInt} fast={fast} />
+                </KeyNumber>
+                <KeyNumber label={<span className="math">sim. {simFacts.symbol}</span>} tone="sim" detail={`${simFacts.m} / ${simN}`}>
+                  <AnimatedNumber value={simN > 0 ? simFacts.m / simN : null} format={(v) => formatProbability(v)} fast={fast} />
+                </KeyNumber>
+              </div>
+            );
+          })()}
           <p className="identity math">{facts.identity}</p>
           <div className="mini-chart">
             <p className="chart-title math">P(A | B) və P(A | B̄)</p>
@@ -120,6 +150,7 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }

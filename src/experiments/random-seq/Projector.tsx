@@ -3,7 +3,7 @@
 import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart, type Bar } from "@/components/charts/BarChart";
 import { Legend } from "@/components/charts/Legend";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatPercent } from "@/lib/format";
 import type { ProjectorProps } from "../ui-types";
 import { MAX_RUN_BUCKET, type SequenceSummary, type SequenceView } from "./definition";
@@ -51,13 +51,39 @@ export function RandomSeqProjector({ audience, sim, mode, fast }: ProjectorProps
   const audLong = audRuns ? audRuns.slice(4).reduce((s, v) => s + v, 0) : null;
   const expectedLong = expectedRuns.slice(4).reduce((s, v) => s + v, 0);
 
-  let takeaway: string | null = null;
-  if (showAudience && audience.n >= 5 && audLong !== null) {
-    takeaway = `Həqiqi təsadüfdə 20 atışda ${formatPercent(expectedLong, 0)} hallarda 4 və daha uzun seriya olur; sizdə - ${formatPercent(audLong, 0)}. İnsanlar uzun seriyalardan qaçır.`;
-  }
-  if (showSim && sim.accuracy !== null && sim.trained > 50) {
-    takeaway = `${takeaway ? `${takeaway} ` : ""}Klassifikator insan və təsadüfi ardıcıllıqları ${formatPercent(sim.accuracy, 0)} dəqiqliklə ayırır.`;
-  }
+  const takeaway: string | null = null;
+  const conclusion: Conclusion = (() => {
+    const parts: string[] = [];
+    let count = 0;
+    if (showAudience && audience.n > 0 && audMean !== null && audLong !== null) {
+      count = audience.n;
+      const human = audLong < expectedLong - 0.1 ? "İnsanlar uzun seriyalardan qaçır - əl ilə yazılan ardıcıllıq 'çox düzgün' görünür." : "Ardıcıllıqlarınız həqiqi təsadüfə yaxındır.";
+      parts.push(
+        `${formatInt(audience.n)} ardıcıllıqda orta ən uzun seriya ${formatDecimal(audMean, 1)}, həqiqi təsadüfdə ${formatDecimal(expectedMean, 1)}. 4+ seriya: sizdə ${formatPercent(audLong, 0)}, təsadüfdə ${formatPercent(expectedLong, 0)}. ${human}`,
+      );
+    }
+    const simMean = showSim ? meanRun(sim.runHistogram) : null;
+    if (showSim && sim.n > 0 && simMean !== null && simRuns) {
+      count = count || sim.n;
+      const simLong = simRuns.slice(4).reduce((s, v) => s + v, 0);
+      parts.push(
+        `Kompüter ${formatInt(sim.n)} təsadüfi ardıcıllıq yaratdı: orta ən uzun seriya ${formatDecimal(simMean, 1)} (nəzəri ${formatDecimal(expectedMean, 1)}), 4+ seriya ${formatPercent(simLong, 0)} (nəzəri ${formatPercent(expectedLong, 0)}).`,
+      );
+    }
+    if (showSim && sim.accuracy !== null && sim.trained > 0) {
+      count = count || sim.trained;
+      parts.push(`Klassifikator ${formatInt(sim.trained)} nümunədən öyrənib insan və təsadüfi ardıcıllıqları ${formatPercent(sim.accuracy, 0)} dəqiqliklə ayırır.`);
+    }
+    if (parts.length === 0)
+      return {
+        state: "waiting",
+        text:
+          showSim && !showAudience
+            ? "\"Başlat\" basın: kompüter təsadüfi ardıcıllıqlar yaradacaq və klassifikator öyrənəcək."
+            : "Telefonda təsadüfi görünən G/R ardıcıllığı yazın: seriyaların uzunluğu burada həqiqi təsadüflə müqayisə ediləcək.",
+      };
+    return { n: count, state: count >= 20 ? "stable" : "forming", text: parts.join(" ") };
+  })();
 
   return (
     <Stage
@@ -122,6 +148,7 @@ export function RandomSeqProjector({ audience, sim, mode, fast }: ProjectorProps
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }

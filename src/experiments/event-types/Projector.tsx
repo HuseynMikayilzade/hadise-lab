@@ -2,7 +2,7 @@
 
 import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart } from "@/components/charts/BarChart";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
 import type { ProjectorProps } from "../ui-types";
 import { ANSWER_LABELS, optionsFor, QUIZ, type EventTypesSummary, type GeneratedExample, type QuizItem, type QuizView } from "./definition";
@@ -88,6 +88,40 @@ export function EventTypesProjector({ audience, sim, mode, control, fast }: Proj
   const dist = audience?.distributions?.[step];
   const answers = dist ? optionsFor(item).reduce((s, o) => s + (dist[o] ?? 0), 0) : 0;
 
+  const conclusion: Conclusion = (() => {
+    if (showQuiz && answers > 0 && dist) {
+      const opts = optionsFor(item);
+      const top = opts.reduce((a, b) => ((dist[b] ?? 0) > (dist[a] ?? 0) ? b : a));
+      if (!revealed)
+        return {
+          n: answers,
+          state: "forming",
+          text: `Sual ${step + 1}: ${formatInt(answers)} cavab, ən çox seçilən "${ANSWER_LABELS[top]}" (${formatPercent((dist[top] ?? 0) / answers, 0)}). Düzgün cavab "Cavabı göstər" ilə açılacaq.`,
+        };
+      const right = (dist[item.answer] ?? 0) / answers;
+      return {
+        n: answers,
+        state: "stable",
+        text: `Sual ${step + 1}: düzgün cavab "${ANSWER_LABELS[item.answer]}" - auditoriyanın ${formatPercent(right, 0)}-i tapdı. ${right >= 0.7 ? "Anlayış yaxşı mənimsənilib." : "Bu anlayış üzərində bir az daha dayanmağa dəyər."}`,
+      };
+    }
+    if (showSim && sim && sim.generated > 0) {
+      const share = (k: number) => formatPercent(k / sim.generated, 0);
+      return {
+        n: sim.generated,
+        state: conclusionState(sim.generated, 1, 50),
+        text: `${formatInt(sim.generated)} təsadüfi hadisədən ${share(sim.eventKinds.tesadufi)} təsadüfi, ${share(sim.eventKinds.yeqin)} yəqin, ${share(sim.eventKinds.mumkunsuz)} mümkünsüzdür; cütlərin ${share(sim.pairKinds.birge)} birgədir. Ω-nın alt çoxluqlarının çoxu təsadüfi hadisədir.`,
+      };
+    }
+    return {
+      state: "waiting",
+      text:
+        mode === "auto"
+          ? "\"Başlat\" basın: kompüter təsadüfi hadisələr yaradıb növünü təyin edəcək."
+          : `Sual ${step + 1}: telefonda hadisənin növünü seçin - cavabların paylanması burada görünəcək.`,
+    };
+  })();
+
   const hero =
     showSim && mode === "auto" ? (
       <GeneratedPanel example={sim.latest!} />
@@ -153,6 +187,7 @@ export function EventTypesProjector({ audience, sim, mode, control, fast }: Proj
         </>
       }
       takeaway={revealed ? item.explanation : null}
+      conclusion={conclusion}
     />
   );
 }

@@ -4,7 +4,7 @@ import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { DensityChart } from "@/components/charts/DensityChart";
 import { Legend } from "@/components/charts/Legend";
 import { LinesChart } from "@/components/charts/LinesChart";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
 import type { ProjectorProps } from "../ui-types";
 import { VARIANT_COLORS } from "./colors";
@@ -62,9 +62,22 @@ export function AbProjector({ audience, sim, mode, fast }: ProjectorProps<AbView
   const saved = useSim ? sim.splitRegret - sim.thompsonRegret : 0;
 
   let takeaway: string | null = null;
-  if (useSim && sim.visitors >= 500) {
-    takeaway = `Bayes qaydası məlumatı qərara çevirir: alqoritm bərabər bölgüdən ${formatInt(Math.max(0, saved))} klik az itirib.`;
-  }
+  const conclusion: Conclusion = (() => {
+    const shown = arms.filter((a) => a.shows > 0);
+    if (visitors === 0 || shown.length === 0)
+      return {
+        state: "waiting",
+        text: useSim
+          ? "\"Başlat\" basın: alqoritm ziyarətçilərə variantları göstərəcək və ən yaxşısını öyrənəcək."
+          : "Telefonda göstərilən reklama baxın və bəyəndinizsə klikləyin: hər variantın klik nisbəti burada izlənəcək.",
+      };
+    const rates = arms.map((a) => (a.shows > 0 ? a.clicks / a.shows : -1));
+    const best = rates.indexOf(Math.max(...rates));
+    let text = `${formatInt(visitors)} ziyarətçidən sonra ən yaxşı görünən ${VARIANTS[best].label}: klik nisbəti ${formatPercent(rates[best])} (${formatInt(arms[best].clicks)} / ${formatInt(arms[best].shows)}).`;
+    if (useSim) text += ` Alqoritm trafikin ${formatPercent(arms[best].shows / visitors, 0)}-ni ona yönəldib və bərabər bölgüyə görə ${formatInt(Math.max(0, saved))} klik az itirib.`;
+    if (visitors < 200) text += " Ziyarətçi az olduğundan lider hələ dəyişə bilər.";
+    return { n: visitors, state: conclusionState(visitors, 1, 200), text };
+  })();
   if (truth && useSim) {
     const best = truth.rates.indexOf(Math.max(...truth.rates));
     const shares = sim.thompson.map((a) => (sim.visitors > 0 ? a.shows / sim.visitors : 0));
@@ -139,6 +152,7 @@ export function AbProjector({ audience, sim, mode, fast }: ProjectorProps<AbView
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }

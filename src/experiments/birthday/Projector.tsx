@@ -6,7 +6,7 @@ import { ConvergenceChart } from "@/components/charts/ConvergenceChart";
 import { Legend } from "@/components/charts/Legend";
 import { ChartFrame } from "@/components/charts/ChartFrame";
 import { linearScale, linePath } from "@/components/charts/scale";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
 import { birthdayCurve, birthdayMatchProbability } from "@/lib/stats/birthday";
 import type { ProjectorProps } from "../ui-types";
@@ -86,6 +86,43 @@ export function BirthdayProjector({ audience, sim, mode, control, fast, presente
   const n = showAudience ? audience.n : (sim?.n ?? 23);
   const exact = birthdayMatchProbability(n);
   const spec = birthday.engine!.params![0];
+  const conclusion: Conclusion = (() => {
+    const parts: string[] = [];
+    let count = 0;
+    let stable = false;
+    if (showAudience && audience.n > 0) {
+      count = audience.n;
+      const popular = GUESS_OPTIONS.map((g) => ({ g, c: audience.guesses[g.id] ?? 0 })).sort((a, b) => b.c - a.c)[0];
+      if (!revealed) {
+        parts.push(`${formatInt(audience.n)} nəfər qoşulub. Ən çox seçilən təxmin: ${popular.c > 0 ? popular.g.label : "-"}. Düzgün cavab "Cavabı göstər" ilə açılacaq.`);
+      } else {
+        const right = audience.guessTotal > 0 ? (audience.guesses[guessBucketFor(exact)] ?? 0) / audience.guessTotal : 0;
+        parts.push(
+          `${formatInt(n)} nəfərlik qrupda ən azı iki eyni ad günü ehtimalı ${formatPercent(exact)}; auditoriyanın ${formatPercent(right, 0)}-i düzgün aralığı seçdi. ${
+            audience.matches.length > 0 ? `Otaqda artıq ${audience.matches.length} üst-üstə düşən tarix var.` : "Hələlik otaqda üst-üstə düşən tarix yoxdur."
+          }`,
+        );
+        stable = true;
+      }
+    }
+    if (showSim && sim.groups > 0) {
+      count = count || sim.groups;
+      const freq = sim.hits / sim.groups;
+      parts.push(
+        `${formatInt(sim.groups)} təsadüfi ${sim.n} nəfərlik qrupun ${formatPercent(freq)}-ində uyğunluq oldu; düstur ${formatPercent(sim.exact)} verir (fərq ${formatPercent(Math.abs(freq - sim.exact))}).`,
+      );
+      stable = stable || sim.groups >= 500;
+    }
+    if (parts.length === 0)
+      return {
+        state: "waiting",
+        text:
+          showSim && !showAudience
+            ? "\"Başlat\" basın: kompüter təsadüfi qruplar yaradıb eyni ad gününü axtaracaq."
+            : "Telefonda ad gününüzü və təxmininizi göndərin: nəticə burada yenilənəcək.",
+      };
+    return { n: count, state: stable ? "stable" : "forming", text: parts.join(" ") };
+  })();
 
   const hero = showAudience ? (
     <div className="hero-split">
@@ -168,10 +205,9 @@ export function BirthdayProjector({ audience, sim, mode, control, fast, presente
       takeaway={
         revealed && showAudience
           ? `Əks hadisəni hesablamaq asandır: hamının ad günü fərqli olsun. n = ${n} üçün P = ${formatPercent(exact)} - intuisiyadan qat-qat böyük.`
-          : showSim && sim.groups >= 500
-            ? `${formatInt(sim.groups)} təsadüfi qrupda tezlik ${formatPercent(sim.hits / sim.groups)}, düstur ${formatPercent(sim.exact)}: əks hadisə düsturu təsdiqlənir.`
-            : null
+          : null
       }
+      conclusion={conclusion}
     />
   );
 }

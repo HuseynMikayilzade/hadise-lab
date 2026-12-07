@@ -4,7 +4,7 @@ import { AnimatedNumber } from "@/components/charts/AnimatedNumber";
 import { BarChart } from "@/components/charts/BarChart";
 import { ConvergenceChart } from "@/components/charts/ConvergenceChart";
 import { Legend } from "@/components/charts/Legend";
-import { KeyNumber, Stage } from "@/components/projector/Stage";
+import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatDecimal, formatInt, formatPercent } from "@/lib/format";
 import { DEFAULT_SCENARIO, naturalFrequencies } from "@/lib/stats/bayes";
 import type { ProjectorProps } from "../ui-types";
@@ -98,6 +98,44 @@ export function BayesProjector({ audience, sim, mode, control, fast }: Projector
     <p className="scenario">{SCENARIO_TEXT}</p>
   );
 
+  const correct = ANSWER.illPositive / ANSWER.positive;
+  const conclusion: Conclusion = (() => {
+    const parts: string[] = [];
+    let count = 0;
+    let stable = false;
+    if (showAudience && audience.n > 0 && audience.meanGuess !== null) {
+      count = audience.n;
+      if (!revealed) parts.push(`${formatInt(audience.n)} təxmin, orta təxmin ${formatPercent(audience.meanGuess, 0)}. Düzgün cavab açılanda bu təxminlə müqayisə ediləcək.`);
+      else {
+        const ratio = audience.meanGuess / correct;
+        const verdictPart =
+          ratio > 1.5
+            ? ` - auditoriya ehtimalı ${formatDecimal(ratio, 1)} dəfə şişirtdi: baza ehtimalı (1%) unudulub.`
+            : ratio < 0.67
+              ? " - auditoriya ehtimalı azımsadı."
+              : " - auditoriya düzgün cavaba yaxındır.";
+        parts.push(`Orta təxmin ${formatPercent(audience.meanGuess, 0)}, düzgün cavab ${formatPercent(correct)}${verdictPart}`);
+        stable = true;
+      }
+    }
+    if (showSim && sim.positive > 0) {
+      count = count || sim.population;
+      parts.push(
+        `Simulyasiyada müsbət test alan ${formatInt(sim.positive)} nəfərdən ${formatInt(sim.illPositive)}-i həqiqətən xəstədir: P̂(X | +) = ${formatPercent(sim.estimate.bayes.value)} (Bayes düsturu: ${formatPercent(sim.scenarioAnswer)}).`,
+      );
+      stable = stable || sim.positive >= 200;
+    }
+    if (parts.length === 0)
+      return {
+        state: "waiting",
+        text:
+          showSim && !showAudience
+            ? "\"Başlat\" basın: kompüter insanları test edəcək və müsbət nəticə alanlar arasında xəstələrin payı burada izlənəcək."
+            : "Telefonda təxmininizi göndərin: test müsbətdirsə, xəstə olma ehtimalı nə qədərdir?",
+      };
+    return { n: count, state: stable ? "stable" : "forming", text: parts.join(" ") };
+  })();
+
   let takeaway: string | null = null;
   if (revealed) {
     takeaway = `Müsbət testlərin çoxu sağlam insanlardandır (${formatDecimal(ANSWER.healthyPositive, 1)} və ${formatDecimal(ANSWER.illPositive, 0)}). Baza ehtimalının unudulması (Tversky və Kahneman) təxminləri şişirdir.`;
@@ -155,6 +193,7 @@ export function BayesProjector({ audience, sim, mode, control, fast }: Projector
         </>
       }
       takeaway={takeaway}
+      conclusion={conclusion}
     />
   );
 }
