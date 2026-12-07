@@ -11,6 +11,7 @@ import { useVersionedPoll } from "@/components/hooks/useVersionedPoll";
 import { adminRequest, type AdminAction } from "@/lib/api-client";
 import { DEFAULT_CONTROL, type SessionState } from "@/lib/session/types";
 import { EngineControls, type EngineAction } from "./EngineControls";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Header, QrDock } from "./Header";
 import { PresenterControls, type PresenterAction } from "./PresenterControls";
 import { useShortcuts } from "./useShortcuts";
@@ -34,7 +35,7 @@ function readToken(): string | null {
 export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: string; admin: boolean; demo: boolean; initialExp?: ExperimentId | null }) {
   const presenter = admin || demo;
   const [joinUrl, setJoinUrl] = useState("");
-  const [qrLarge, setQrLarge] = useState(!demo);
+  const [qrLarge, setQrLarge] = useState(false);
   const [rehearsalSeed, setRehearsalSeed] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [explainOpen, setExplainOpen] = useState(false);
@@ -66,13 +67,20 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
 
   const engineOn = active !== null && mode !== "audience";
 
+  // Laboratoriyalar arası keçid: sürətli ←/→ basışları son hədəfdən davam edir və sorğular serverə ardıcıl gedir.
+  const navTarget = useRef<ExperimentId | null | undefined>(undefined);
+  const navSeq = useRef(0);
+  const navQueue = useRef<Promise<unknown>>(Promise.resolve());
+
   // Eksperiment dəyişəndə izah paneli bir neçə saniyəlik özü açılır (auditoriya konteksti görsün).
   useEffect(() => {
-    if (!active || window.matchMedia("(max-width: 900px)").matches) return;
+    // Yalnız demo/məşqdə avtomatik: canlı çıxışda nəticələri və idarəni örtməsin (I düyməsi ilə açılır).
+    // Dar/portret düzəndə panel altdan açılıb idarə düymələrini örtür, ona görə orada avtomatik açılmır.
+    if (!active || !demo || window.matchMedia("(max-width: 900px), (orientation: portrait) and (max-width: 1200px)").matches) return;
     setExplainOpen(true);
     const t = window.setTimeout(() => setExplainOpen(false), 9000);
     return () => window.clearTimeout(t);
-  }, [active]);
+  }, [active, demo]);
   const engine = useEngine(active, engineOn, rehearsalSeed);
   const snapshot = engineOn ? engine.snapshot : null;
 
@@ -133,9 +141,25 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
 
   const onPresenter = useCallback(
     (action: PresenterAction) => {
-      if (action.kind === "select") {
-        if (demo) setDemoActive(action.exp);
-        else void runAdmin({ action: "setActive", exp: action.exp });
+      if (action.kind === "select" || action.kind === "stepLab") {
+        if (demo) {
+          setDemoActive((cur) => (action.kind === "select" ? action.exp : neighbour(cur, action.dir)));
+          return;
+        }
+        const from = navTarget.current !== undefined ? navTarget.current : active;
+        const target = action.kind === "select" ? action.exp : neighbour(from, action.dir);
+        if (target === from) return;
+        const seq = ++navSeq.current;
+        navTarget.current = target;
+        navQueue.current = navQueue.current
+          .then(() => runAdmin({ action: "setActive", exp: target }))
+          .finally(() => {
+            if (navSeq.current === seq) navTarget.current = undefined;
+          });
+        return;
+      }
+      if (action.kind === "resetAll") {
+        if (!demo && window.confirm("Bütün laboratoriyaların cavabları silinsin? (məşqdən sonra, çıxışdan əvvəl)")) void runAdmin({ action: "resetAll" });
         return;
       }
       if (!active || !control) return;
@@ -191,18 +215,13 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
   };
 
   useShortcuts(presenter, {
-    ArrowRight: () => {
-      const i = active ? EXPERIMENT_IDS.indexOf(active) : -1;
-      onPresenter({ kind: "select", exp: EXPERIMENT_IDS[Math.min(EXPERIMENT_IDS.length - 1, i + 1)] });
-    },
-    ArrowLeft: () => {
-      const i = active ? EXPERIMENT_IDS.indexOf(active) : EXPERIMENT_IDS.length;
-      onPresenter({ kind: "select", exp: EXPERIMENT_IDS[Math.max(0, i - 1)] });
-    },
+    ArrowRight: () => onPresenter({ kind: "stepLab", dir: 1 }),
+    ArrowLeft: () => onPresenter({ kind: "stepLab", dir: -1 }),
     r: () => def?.hasReveal && onPresenter({ kind: control && control.reveal > control.step ? "hide" : "reveal" }),
     c: () => onPresenter({ kind: "toggleOpen" }),
     q: () => setQrLarge((v) => !v),
     i: () => setExplainOpen((v) => !v),
+    Escape: () => setExplainOpen(false),
     " ": () => engineOn && onEngine({ kind: "toggleRun" }),
     s: () => engineOn && onEngine({ kind: "step" }),
     "+": () => engineOn && changeSpeed(1),
@@ -220,7 +239,7 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
   const hero = useMemo(() => {
     if (!active || !control || !Projector || !mode) {
       return (
-        <div className="lobby">
+        <div className={`lobby ${!demo ? "with-qr" : ""}`}>
           <h2>Ehtimal laboratoriyası</h2>
           <p className="lobby-lead">{LAB_PURPOSE}</p>
           <ol className="flow compact">
@@ -264,10 +283,11 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
         onToggleExplain={active ? () => setExplainOpen((v) => !v) : null}
         offline={!demo && (statePoll.failed || viewPoll.failed)}
       />
-      <main className="proj-main">
-        {hero}
+      <main className={`proj-main ${active === null && !demo ? "lobby-layout" : ""}`}>
+        {active === null && !demo && <QrDock joinUrl={joinUrl} inline />}
+        <ErrorBoundary resetKey={active ?? "lobby"}>{hero}</ErrorBoundary>
         {explainOpen && active && !showQrDock && <ExplainPanel exp={active} onClose={() => setExplainOpen(false)} />}
-        {showQrDock && <QrDock joinUrl={joinUrl} onClose={() => setQrLarge(false)} />}
+        {showQrDock && active !== null && <QrDock joinUrl={joinUrl} onClose={() => setQrLarge(false)} />}
         {engine.failure && <p className="notice">{engine.failure}</p>}
       </main>
       <footer className="proj-footer">
@@ -282,6 +302,14 @@ export function ProjectorApp({ code, admin, demo, initialExp = null }: { code: s
       </footer>
     </div>
   );
+}
+
+/** Sıradakı qonşu laboratoriya: gözləmə ekranından → birinci, birincidən ← gözləmə ekranı. */
+function neighbour(from: ExperimentId | null, dir: 1 | -1): ExperimentId | null {
+  const i = from ? EXPERIMENT_IDS.indexOf(from) : -1;
+  const next = i + dir;
+  if (next < 0) return null;
+  return EXPERIMENT_IDS[Math.min(EXPERIMENT_IDS.length - 1, next)];
 }
 
 /** Aktiv laboratoriyanın qısa izahı: məqsəd və nəyə baxmaq lazımdır ("I" düyməsi). */

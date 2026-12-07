@@ -72,7 +72,10 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
   let takeaway: string | null = n >= 30 ? `n böyüdükcə W(A) = m/n klassik P(A) = ${formatProbability(classical)} ətrafında sabitləşir: statistik tərif klassik tərifə yaxınlaşır.` : null;
   if (truth && simView && sim) {
     const maxError = Math.max(...sim.posteriors.map((p, i) => Math.abs(p.value - truth.probabilities[i])));
-    takeaway = `Gizli həqiqət: zər ${truth.fair ? "düzgün idi" : "qərəzli idi"}. ${formatInt(simView.n)} atışdan sonra öyrənilən ehtimallar həqiqi dəyərlərdən ən çox ${formatProbability(maxError, 3)} fərqlənir.`;
+    takeaway =
+      simView.n > 0
+        ? `Gizli həqiqət: zər ${truth.fair ? "düzgün idi" : "qərəzli idi"}. ${formatInt(simView.n)} atışdan sonra öyrənilən ehtimallar həqiqi dəyərlərdən ən çox ${formatProbability(maxError, 3)} fərqlənir.`
+        : `Gizli həqiqət: zər ${truth.fair ? "düzgün idi" : "qərəzli idi"}. "Başlat" ilə atışlara başlayın - öyrənilən ehtimallar həqiqi dəyərlərə yaxınlaşacaq.`;
   }
 
   return (

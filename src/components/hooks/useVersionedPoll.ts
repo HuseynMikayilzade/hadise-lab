@@ -17,7 +17,11 @@ export function useVersionedPoll<T extends Versioned>(
   intervalMs: number,
   onUnchanged?: (body: Unchanged) => void,
 ) {
-  const [data, setData] = useState<T | null>(null);
+  // Məlumat hansı URL-ə aiddirsə, onunla birlikdə saxlanır: URL dəyişən kimi (məs. başqa eksperimentə
+  // keçid) köhnə cavab heç bir renderdə yeni komponentə ötürülmür.
+  const [entry, setEntry] = useState<{ url: string; body: T } | null>(null);
+  const data = entry && entry.url === url ? entry.body : null;
+  const setData = useCallback((body: T | null) => setEntry(body === null || url === null ? null : { url, body }), [url]);
   const [failed, setFailed] = useState(false);
   const version = useRef<string | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -37,6 +41,8 @@ export function useVersionedPoll<T extends Versioned>(
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = (await response.json()) as T | Unchanged;
+      // Bu sorğu artıq köhnəlibsə (admin cavabı tətbiq olunub və ya yeni sorğu başlayıb), nəticəni atırıq.
+      if (c.signal.aborted || controller.current !== c) return;
       setFailed(false);
       if ("unchanged" in body && body.unchanged) {
         unchangedRef.current?.(body);
@@ -47,13 +53,18 @@ export function useVersionedPoll<T extends Versioned>(
     } catch (e) {
       if ((e as Error).name !== "AbortError") setFailed(true);
     }
-  }, [url]);
+  }, [url, setData]);
 
-  /** Admin əməliyyatından dərhal sonra cavabı birbaşa tətbiq etmək üçün. */
-  const apply = useCallback((next: T) => {
-    version.current = String(next.version);
-    setData(next);
-  }, []);
+  /** Admin əməliyyatından dərhal sonra cavabı birbaşa tətbiq etmək üçün (gedən köhnə sorğu ləğv olunur). */
+  const apply = useCallback(
+    (next: T) => {
+      controller.current?.abort();
+      controller.current = null;
+      version.current = String(next.version);
+      setData(next);
+    },
+    [setData],
+  );
 
   useEffect(() => {
     version.current = null;

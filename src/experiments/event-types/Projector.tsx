@@ -20,7 +20,7 @@ function ItemVisual({ item }: { item: QuizItem }) {
 
 function QuizPanel({ view, step, revealed }: { view: QuizView | null; step: number; revealed: boolean }) {
   const item = QUIZ[step];
-  const dist = view?.distributions[step];
+  const dist = view?.distributions?.[step];
   const options = optionsFor(item);
   const n = dist ? options.reduce((s, o) => s + dist[o], 0) : 0;
   return (
@@ -85,6 +85,8 @@ export function EventTypesProjector({ audience, sim, mode, control, fast }: Proj
   const item = QUIZ[step];
   const showQuiz = mode !== "auto" || audience !== null;
   const showSim = mode !== "audience" && sim?.latest;
+  const dist = audience?.distributions?.[step];
+  const answers = dist ? optionsFor(item).reduce((s, o) => s + (dist[o] ?? 0), 0) : 0;
 
   const hero =
     showSim && mode === "auto" ? (
@@ -99,10 +101,29 @@ export function EventTypesProjector({ audience, sim, mode, control, fast }: Proj
       hero={hero}
       side={
         <>
+          {showQuiz && (
+            <div className="key-row">
+              <KeyNumber label="cavab" detail={`Sual ${step + 1} / ${QUIZ.length}`}>
+                <AnimatedNumber value={answers} format={formatInt} fast={fast} />
+              </KeyNumber>
+            </div>
+          )}
           {showQuiz && revealed && (
             <KeyNumber label="Düzgün cavab" tone="correct" detail={item.explanation}>
               {ANSWER_LABELS[item.answer]}
             </KeyNumber>
+          )}
+          {showQuiz && !revealed && (
+            <>
+              <ul className="kind-counts definitions">
+                <li><span>Yəqin hadisə</span><span className="math">A = Ω, P = 1</span></li>
+                <li><span>Mümkünsüz hadisə</span><span className="math">A = ∅, P = 0</span></li>
+                <li><span>Təsadüfi hadisə</span><span className="math">0 &lt; P(A) &lt; 1</span></li>
+                <li><span>Birgə</span><span className="math">A ∩ B ≠ ∅</span></li>
+                <li><span>Birgə olmayan</span><span className="math">A ∩ B = ∅</span></li>
+              </ul>
+              <p className="detail-line">Cavablar toplandıqdan sonra "Cavabı göstər" (R) - düzgün cavab və izah açılır.</p>
+            </>
           )}
           {showSim && sim && (
             <>
