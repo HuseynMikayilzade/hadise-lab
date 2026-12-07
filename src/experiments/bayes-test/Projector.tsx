@@ -121,7 +121,7 @@ export function BayesProjector({ audience, sim, mode, control, fast }: Projector
     if (showSim && sim.positive > 0) {
       count = count || sim.population;
       parts.push(
-        `Simulyasiyada müsbət test alan ${formatInt(sim.positive)} nəfərdən ${formatInt(sim.illPositive)}-i həqiqətən xəstədir: P̂(X | +) = ${formatPercent(sim.estimate.bayes.value)} (Bayes düsturu: ${formatPercent(sim.scenarioAnswer)}).`,
+        `Simulyasiyada müsbət test alan ${formatInt(sim.positive)} nəfərdən ${formatInt(sim.illPositive)}-i həqiqətən xəstədir: P̂(X | +) = ${formatPercent(sim.illPositive / sim.positive)} (Bayes düsturu: ${formatPercent(sim.scenarioAnswer)}).`,
       );
       stable = stable || sim.positive >= 200;
     }
@@ -177,7 +177,7 @@ export function BayesProjector({ audience, sim, mode, control, fast }: Projector
                   <AnimatedNumber value={sim.population} format={formatInt} fast={fast} />
                 </KeyNumber>
                 <KeyNumber label={<span className="math">P̂(X | +)</span>} tone="sim" detail={`${sim.illPositive} / ${sim.positive}`}>
-                  <AnimatedNumber value={sim.positive > 0 ? sim.estimate.bayes.value : null} format={(v) => formatPercent(v)} fast={fast} />
+                  <AnimatedNumber value={sim.positive > 0 ? sim.illPositive / sim.positive : null} format={(v) => formatPercent(v)} fast={fast} />
                 </KeyNumber>
               </div>
               {sim.patient && mode === "auto" && <PatientChain patient={sim.patient} />}

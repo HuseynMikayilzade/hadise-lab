@@ -6,6 +6,7 @@ import { Legend } from "@/components/charts/Legend";
 import { LinesChart } from "@/components/charts/LinesChart";
 import { conclusionState, KeyNumber, Stage, type Conclusion } from "@/components/projector/Stage";
 import { formatInt, formatPercent } from "@/lib/format";
+import { joinAz, rank } from "../conclusion-text";
 import type { ProjectorProps } from "../ui-types";
 import { VARIANT_COLORS } from "./colors";
 import { VARIANTS, type AbSummary, type AbView, type ArmView } from "./definition";
@@ -73,8 +74,15 @@ export function AbProjector({ audience, sim, mode, fast }: ProjectorProps<AbView
       };
     const rates = arms.map((a) => (a.shows > 0 ? a.clicks / a.shows : -1));
     const best = rates.indexOf(Math.max(...rates));
-    let text = `${formatInt(visitors)} ziyarətçidən sonra ən yaxşı görünən ${VARIANTS[best].label}: klik nisbəti ${formatPercent(rates[best])} (${formatInt(arms[best].clicks)} / ${formatInt(arms[best].shows)}).`;
-    if (useSim) text += ` Alqoritm trafikin ${formatPercent(arms[best].shows / visitors, 0)}-ni ona yönəldib və bərabər bölgüyə görə ${formatInt(Math.max(0, saved))} klik az itirib.`;
+    const r = rank(
+      VARIANTS.map((v) => v.label),
+      rates,
+    );
+    let text =
+      r.top.length > 1
+        ? `${formatInt(visitors)} ziyarətçidən sonra hələ lider yoxdur: ${joinAz(r.top)} eyni klik nisbətinə malikdir (${formatPercent(rates[best])}).`
+        : `${formatInt(visitors)} ziyarətçidən sonra ən yaxşı görünən ${VARIANTS[best].label}: klik nisbəti ${formatPercent(rates[best])} (${formatInt(arms[best].clicks)} / ${formatInt(arms[best].shows)}).`;
+    if (useSim && r.top.length === 1) text += ` Alqoritm trafikin ${formatPercent(arms[best].shows / visitors, 0)}-ni ona yönəldib və bərabər bölgüyə görə ${formatInt(Math.max(0, saved))} klik az itirib.`;
     if (visitors < 200) text += " Ziyarətçi az olduğundan lider hələ dəyişə bilər.";
     return { n: visitors, state: conclusionState(visitors, 1, 200), text };
   })();

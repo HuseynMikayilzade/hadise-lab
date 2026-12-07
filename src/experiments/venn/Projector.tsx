@@ -70,6 +70,15 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
 
   let takeaway: string | null = null;
   const conclusion: Conclusion = (() => {
+    if ((n === 0 || !main) && mode === "both" && simView && total(simView.counts) > 0) {
+      const simN = total(simView.counts);
+      const sf = operationFacts(op, simView.counts);
+      return {
+        n: simN,
+        state: "forming",
+        text: `Auditoriyadan hələ cavab yoxdur - telefonda iki suala cavab verin. Simulyasiya (${formatInt(simN)} sınaq): ${sf.symbol} = ${formatProbability(sf.m / simN)}. ${verdictText(simView)}`,
+      };
+    }
     if (n === 0 || !main)
       return {
         state: "waiting",
@@ -97,7 +106,7 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
       hero={<VennDiagram counts={counts} highlight={region.regions} />}
       side={
         <>
-          <div className="key-row">
+          <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
             <KeyNumber label={mode === "both" ? "auditoriya (n)" : "sınaq (n)"}>
               <AnimatedNumber value={n} format={formatInt} fast={fast} />
             </KeyNumber>
@@ -109,7 +118,7 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
             const simN = total(simView.counts);
             const simFacts = operationFacts(op, simView.counts);
             return (
-              <div className="key-row">
+              <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
                 <KeyNumber label="simulyasiya (n)" tone="sim">
                   <AnimatedNumber value={simN} format={formatInt} fast={fast} />
                 </KeyNumber>

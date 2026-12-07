@@ -70,6 +70,30 @@ export default async function LabPage({ params }: { params: Promise<{ id: string
       </section>
 
       <section className="guide-card">
+        <h2>Sınaq necə aparılır?</h2>
+        <p className="trial-text">
+          <strong>Canlı (auditoriya): </strong>
+          {g.trial}
+        </p>
+        <p className="trial-text">
+          <strong>Avtonom (kompüter): </strong>
+          {g.autoTrial}
+        </p>
+      </section>
+
+      <section className="guide-card">
+        <h2>Necə hesablayırıq?</h2>
+        <ul className="method">
+          {g.formulas.map((f) => (
+            <li key={f.formula}>
+              <span className="formula math">{f.formula}</span>
+              <span className="meaning">{f.meaning}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="guide-card">
         <h2>Ekranda nəyə bax?</h2>
         <ul className="bullets">
           {g.watchFor.map((s) => (
@@ -90,6 +114,11 @@ export default async function LabPage({ params }: { params: Promise<{ id: string
             <li key={s}>{s}</li>
           ))}
         </ol>
+        <p className="trial-text">
+          <strong>Məşq</strong> qutusu (avtonom idarədə): təsadüfi generator sabit toxumla işləyir, &quot;Yenidən başlat&quot;-dan sonra eyni nəticələr
+          təkrarlanır - məşq etmək üçündür. Real çıxışda söndürün. <strong>Sıfırla</strong>: Auditoriya rejimində cavabları, Avtonomda
+          simulyasiyanı, Hər ikisində hər ikisini sıfırlayır.
+        </p>
       </details>
 
       <nav className="lab-pager" aria-label="Digər laboratoriyalar">

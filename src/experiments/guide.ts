@@ -15,6 +15,12 @@ export interface LabGuide {
   presenterSteps: readonly string[];
   watchFor: readonly string[];
   conclusion: string;
+  /** Auditoriya rejimində bir sınaq nədir (kim nə edir, nəticə haradan gəlir). */
+  trial: string;
+  /** Avtonom rejimdə kompüter nə edir: gizli parametr və təkrarlanan sınaq. */
+  autoTrial: string;
+  /** Ekrandakı hər rəqəm necə hesablanır: düstur + sadə dildə mənası. */
+  formulas: readonly { formula: string; meaning: string }[];
 }
 
 export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
@@ -36,6 +42,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Nisbi tezlik xətti və klassik ehtimalın kəsik xətti", "n artdıqca dalğalanmanın azalması"],
     conclusion: "n böyüdükcə W(A) klassik P(A) ətrafında sabitləşir - statistik dayanıqlıq.",
+    trial: "Bir sınaq = bir zər atışı. Telefonda \"Zəri at\" basılanda nəticəni (1-6) server təsadüfi seçir; hər cihaz 20 dəfəyə qədər ata bilər.",
+    autoTrial: "Kompüter gizli şəkildə zəri ya düzgün (hər üz 1/6), ya da qərəzli seçir və saniyədə 1-1000 dəfə atır. Biz yalnız nəticələri görürük; \"Gizli parametri göstər\" ilə həqiqi ehtimallar açılır.",
+    formulas: [
+      { formula: "P(A) = m / 6", meaning: "klassik ehtimal: A-ya əlverişli üzlərin sayı (m) bütün üzlərə (6) bölünür. Cüt xal üçün 3/6 = 0,50." },
+      { formula: "W(A) = m / n", meaning: "nisbi tezlik: n atışdan neçəsində (m) A baş verib. Təcrübədən gələn ehtimal." },
+      { formula: "95% interval", meaning: "W(A)-nın ətrafındakı aralıq: həqiqi ehtimal böyük ehtimalla bu aralıqdadır. n artdıqca daralır." },
+      { formula: "χ² testi", meaning: "6 üzün sayları bərabər bölgüdən (n/6) nə qədər fərqlənir; p < 0,05 olarsa zər qərəzli sayılır." },
+    ],
   },
   "event-types": {
     slide: 6,
@@ -54,6 +68,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Auditoriyanın cavablarının paylanması", "Doğru cavabın izahı"],
     conclusion: "Yəqin hadisə Ω-dır (P = 1), mümkünsüz ∅-dır (P = 0), təsadüfi hadisə üçün 0 < P(A) < 1.",
+    trial: "Bir sınaq = bir nəfərin bir suala cavabı. Ekranda zər hadisəsi (Ω-nın alt çoxluğu) verilir, siz onun növünü seçirsiniz.",
+    autoTrial: "Kompüter Ω = {1,…,6}-dan təsadüfi alt çoxluqlar (hadisələr) yaradır və hər birinin növünü qaydaya görə təyin edir: boşdursa mümkünsüz, Ω-dırsa yəqin, qalanı təsadüfi.",
+    formulas: [
+      { formula: "A = Ω ⇒ P(A) = 1", meaning: "yəqin hadisə - mütləq baş verir." },
+      { formula: "A = ∅ ⇒ P(A) = 0", meaning: "mümkünsüz hadisə - heç vaxt baş vermir." },
+      { formula: "0 < P(A) < 1", meaning: "təsadüfi hadisə - baş verə də bilər, verməyə də." },
+      { formula: "A ∩ B = ∅", meaning: "birgə olmayan hadisələr: bir sınaqda ikisi birlikdə baş verə bilməz." },
+    ],
   },
   seasons: {
     slide: 8,
@@ -68,6 +90,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Dörd hissəyə bölünmüş Ω", "Hər payın 0,25 xəttindən fərqi"],
     conclusion: "Fəsillər cüt-cüt birgə deyil və birləşməsi Ω-dır; ehtimalların cəmi 1-dir.",
+    trial: "Bir sınaq = bir nəfərin doğulduğu fəsli seçməsi. Hər kəs yalnız bir dəfə cavab verir.",
+    autoTrial: "Kompüter dörd fəsil üçün gizli paylar seçir (bəzən demək olar bərabər, bəzən fərqli) və təsadüfi \"insanlar\" yaradır. Böyük nümunə kiçik fərqləri də aşkar edir.",
+    formulas: [
+      { formula: "pay = fəslin sayı / n", meaning: "hər fəslin nisbi tezliyi." },
+      { formula: "ΣP = 1", meaning: "fəsillər tam qrupdur: hər kəs düz bir fəslə düşür, payların cəmi həmişə 1-dir." },
+      { formula: "0,25 xətti", meaning: "fəsillər bərabər imkanlı olsaydı hər payın gözlənilən qiyməti." },
+      { formula: "χ² testi", meaning: "müşahidə olunan sayların bərabər bölgüdən (n/4) fərqi; ən azı 20 cavab lazımdır." },
+    ],
   },
   venn: {
     slide: 17,
@@ -82,6 +112,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Venn bölgələrindəki saylar", "P(A | B) və P(A | B̄) sütunları"],
     conclusion: "P(A | B) = P(A ∩ B) / P(B). Əgər P(A | B) = P(A), hadisələr asılı deyil.",
+    trial: "Bir sınaq = bir nəfərin iki \"bəli/xeyr\" cavabı: A (qəhvə/çay içirsinizmi?) və B (7 saatdan az yatırsınızmı?). Cavab Venn diaqramının 4 bölgəsindən birinə düşür.",
+    autoTrial: "Kompüter P(A), P(B) və onların asılılıq dərəcəsini (OR) gizli seçir, sonra təsadüfi \"insanlar\" yaradır. Asılılığı yalnız saylardan tapmağa çalışırıq.",
+    formulas: [
+      { formula: "P(A ∪ B) = P(A) + P(B) − P(A ∩ B)", meaning: "cəm: ən azı biri baş verir (kəsişmə iki dəfə sayılmasın deyə çıxılır)." },
+      { formula: "P(A | B) = P(A ∩ B) / P(B)", meaning: "şərti ehtimal: yalnız B olanlar arasında A-nın payı." },
+      { formula: "P(A | B) = P(A | B̄)", meaning: "bərabərdirsə A və B asılı deyil; intervallar kəsişmirsə asılılıq var." },
+      { formula: "OR (əmsallar nisbəti)", meaning: "1-ə yaxındırsa asılılıq yoxdur, 1-dən uzaqdırsa var." },
+    ],
   },
   birthday: {
     slide: 9,
@@ -95,6 +133,13 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Ehtimal əyrisi və cari qrup ölçüsü", "Üst-üstə düşən tarixlər"],
     conclusion: "23 nəfərdə ehtimal ≈ 0,51-dir: əks hadisə mürəkkəb hesabı sadələşdirir.",
+    trial: "Bir sınaq = bir nəfərin ad gününü (gün və ay) və ehtimal təxminini göndərməsi. Otaqdakı hamı birlikdə bir \"qrup\" təşkil edir.",
+    autoTrial: "Kompüter n nəfərlik təsadüfi qruplar yaradır (hər kəsə 365 gündən biri) və eyni ad günü olub-olmadığını yoxlayır. Minlərlə qrupda bunun tezliyi düsturla müqayisə olunur.",
+    formulas: [
+      { formula: "P(Ā) = 365·364·…·(365−n+1) / 365ⁿ", meaning: "əks hadisə: hamının ad günü fərqlidir." },
+      { formula: "P(A) = 1 − P(Ā)", meaning: "ən azı iki nəfərin ad günü eynidir. n = 23 üçün ≈ 0,51." },
+      { formula: "tezlik = uyğunluq olan qruplar / bütün qruplar", meaning: "simulyasiyadan gələn təcrübi ehtimal." },
+    ],
   },
   "monte-carlo": {
     slide: 15,
@@ -108,6 +153,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Dairə daxilində və xaricində nöqtələr", "4 · (daxildəki / hamısı) qiyməti"],
     conclusion: "Nöqtə sayı artdıqca 4 · m/n → π: həndəsi ehtimal sahələrin nisbətidir.",
+    trial: "Bir sınaq = kvadrata bir təsadüfi nöqtə. Telefonda düymə basanda 100 nöqtə təsadüfi atılır və ümumi kvadrata əlavə olunur.",
+    autoTrial: "Kompüter saniyədə 1-1000 nöqtə atır. Gizli parametr yoxdur - həqiqi cavab π-dir, xətanın n artdıqca necə azaldığını görürük.",
+    formulas: [
+      { formula: "P = mes g / mes G = πr² / (2r)² = π/4", meaning: "həndəsi ehtimal: dairənin sahəsi kvadratın sahəsinə bölünür." },
+      { formula: "P ≈ dairədəki / bütün nöqtələr", meaning: "nöqtələrin sayından tapılan təcrübi ehtimal." },
+      { formula: "π ≈ 4 · P", meaning: "beləcə π-ni nöqtə sayaraq tapırıq." },
+      { formula: "xəta ~ 1/√n", meaning: "100 dəfə çox nöqtə dəqiqliyi cəmi 10 dəfə artırır." },
+    ],
   },
   "bayes-test": {
     slide: 18,
@@ -121,6 +174,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Təxminlərin paylanması və düzgün cavab", "Tezlik ağacında müsbət testlərin mənbəyi"],
     conclusion: "P(xəstə | +) ≈ 9%: müsbət testlərin çoxu sağlam insanlardandır - baza ehtimalını unutmaq olmaz.",
+    trial: "Bir sınaq = bir nəfərin təxmini: \"test müsbətdirsə, xəstə olma ehtimalı neçə faizdir?\" Sürgü ilə faiz seçib göndərirsiniz.",
+    autoTrial: "Kompüter yayılma, həssaslıq və yalançı müsbət nisbətini gizli seçir, təsadüfi insanları \"test edir\" və müsbət nəticə alanlar arasında neçəsinin həqiqətən xəstə olduğunu sayır.",
+    formulas: [
+      { formula: "P(+) = P(+ | X)·P(X) + P(+ | X̄)·P(X̄)", meaning: "tam ehtimal: müsbət nəticə həm xəstələrdən, həm sağlamlardan gəlir." },
+      { formula: "P(X | +) = P(+ | X)·P(X) / P(+)", meaning: "Bayes düsturu: müsbət testdə həqiqətən xəstə olma ehtimalı." },
+      { formula: "ssenari: 0,9·0,01 / (0,9·0,01 + 0,09·0,99) ≈ 0,092", meaning: "cəmi ~9% - çünki sağlamlar çox olduğundan səhv müsbətlər üstünlük təşkil edir." },
+      { formula: "P̂(X | +) = xəstə və müsbət / bütün müsbətlər", meaning: "simulyasiyada sayaraq tapılan qiymət." },
+    ],
   },
   "random-seq": {
     slide: 14,
@@ -134,6 +195,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Ən uzun seriyanın paylanması", "İnsan və kompüter ardıcıllıqlarının fərqi"],
     conclusion: "Həqiqi təsadüfdə uzun seriyalar (GGGG) tez-tez olur, insanlar isə onlardan qaçır.",
+    trial: "Bir sınaq = bir nəfərin \"təsadüfi\" görünən 20 simvolluq G/R ardıcıllığı uydurması (sikkə atmadan, başdan).",
+    autoTrial: "Kompüter həqiqi təsadüfi 20 atışlıq ardıcıllıqlar yaradır və bir klassifikator (logistik reqressiya) insan ardıcıllıqlarını təsadüfi olanlardan ayırmağı öyrənir.",
+    formulas: [
+      { formula: "ən uzun seriya", meaning: "ardıcıl eyni simvolların maksimum sayı (GGGGR → 4)." },
+      { formula: "dəqiq ehtimal", meaning: "həqiqi təsadüfdə hər seriya uzunluğunun nəzəri payı (qrafikdə kəsik xətt)." },
+      { formula: "4+ seriyanın payı", meaning: "20 atışda həqiqi təsadüfdə ~77%; insanlar adətən daha az yazır." },
+      { formula: "dəqiqlik", meaning: "klassifikatorun düzgün təyin etdiyi ardıcıllıqların payı." },
+    ],
   },
   "ab-test": {
     slide: 19,
@@ -148,6 +217,14 @@ export const LAB_GUIDES: Readonly<Record<ExperimentId, LabGuide>> = {
     ],
     watchFor: ["Hər reklamın posterior paylanması (Beta)", "Trafik payı və kumulyativ itki"],
     conclusion: "Bayes yeniləməsi məlumatı qərara çevirir: alqoritm bərabər bölgüdən daha az klik itirir.",
+    trial: "Bir sınaq = bir ziyarətçiyə bir reklam göstərilməsi və onun klikləyib-kliklməməsi. Telefonda göstərilən reklamı ya klikləyirsiniz, ya keçirsiniz.",
+    autoTrial: "Kompüter hər reklam üçün gizli klik ehtimalı seçir (2-12%). Alqoritm (Thompson seçimi) hər ziyarətçiyə hansı reklamı göstərəcəyinə Bayes yeniləməsi ilə qərar verir və bərabər bölgü ilə müqayisə olunur.",
+    formulas: [
+      { formula: "klik nisbəti = kliklər / göstərmələr", meaning: "hər reklamın təcrübi klik ehtimalı." },
+      { formula: "Beta(1 + klik, 1 + klik etməyən)", meaning: "hər reklamın klik ehtimalı haqqında bilik (posterior); məlumat artdıqca daralır." },
+      { formula: "Thompson seçimi", meaning: "hər posteriordan bir ədəd çəkilir, ən böyüyü göstərilir - yaxşı reklam getdikcə daha çox göstərilir." },
+      { formula: "itki (regret)", meaning: "ən yaxşı reklam göstərilsəydi əlavə alınacaq kliklər; alqoritm bunu bərabər bölgüdən az edir." },
+    ],
   },
 };
 

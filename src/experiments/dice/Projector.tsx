@@ -71,6 +71,14 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
 
   let takeaway: string | null = null;
   const conclusion: Conclusion = (() => {
+    if (n === 0 && mode === "both" && simView && simView.n > 0) {
+      const sm = eventCount(simView.counts, event.faces);
+      return {
+        n: simView.n,
+        state: "forming",
+        text: `Auditoriyadan hələ atış yoxdur - telefonda zər atın. Simulyasiya (${formatInt(simView.n)} atış): W(A) = ${formatProbability(sm / simView.n)}, klassik P(A) = ${formatProbability(classical)}.`,
+      };
+    }
     if (n === 0)
       return {
         state: "waiting",
@@ -132,12 +140,12 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
       }
       side={
         <>
-          <div className="key-row">
+          <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
             <KeyNumber label={mode === "both" ? "auditoriya: atış (n)" : "atış (n)"}>
               <AnimatedNumber value={n} format={formatInt} fast={fast} />
             </KeyNumber>
           </div>
-          <div className="key-row">
+          <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
             <KeyNumber label={<span className="math">klassik P(A) = m/6</span>} detail={`${event.faces.length} / 6`}>
               {formatProbability(classical)}
             </KeyNumber>
@@ -146,7 +154,7 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
             </KeyNumber>
           </div>
           {mode === "both" && simView && (
-            <div className="key-row">
+            <div className={`key-row ${mode === "both" ? "compact" : ""}`}>
               <KeyNumber label="simulyasiya: atış (n)" tone="sim">
                 <AnimatedNumber value={simView.n} format={formatInt} fast={fast} />
               </KeyNumber>
