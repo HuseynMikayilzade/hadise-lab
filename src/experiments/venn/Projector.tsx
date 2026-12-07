@@ -82,13 +82,27 @@ export function VennProjector({ audience, sim, mode, fast }: ProjectorProps<Venn
       side={
         <>
           <div className="key-row">
-            <KeyNumber label="sınaq (n)">
+            <KeyNumber label={mode === "both" ? "auditoriya (n)" : "sınaq (n)"}>
               <AnimatedNumber value={n} format={formatInt} fast={fast} />
             </KeyNumber>
             <KeyNumber label={<span className="math">{facts.symbol}</span>} tone="truth" detail={`${facts.m} / ${n}`}>
               <AnimatedNumber value={n > 0 ? facts.m / n : null} format={(v) => formatProbability(v)} fast={fast} />
             </KeyNumber>
           </div>
+          {mode === "both" && simView && (() => {
+            const simN = total(simView.counts);
+            const simFacts = operationFacts(op, simView.counts);
+            return (
+              <div className="key-row">
+                <KeyNumber label="simulyasiya (n)" tone="sim">
+                  <AnimatedNumber value={simN} format={formatInt} fast={fast} />
+                </KeyNumber>
+                <KeyNumber label={<span className="math">sim. {simFacts.symbol}</span>} tone="sim" detail={`${simFacts.m} / ${simN}`}>
+                  <AnimatedNumber value={simN > 0 ? simFacts.m / simN : null} format={(v) => formatProbability(v)} fast={fast} />
+                </KeyNumber>
+              </div>
+            );
+          })()}
           <p className="identity math">{facts.identity}</p>
           <div className="mini-chart">
             <p className="chart-title math">P(A | B) və P(A | B̄)</p>

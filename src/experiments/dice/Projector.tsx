@@ -112,7 +112,7 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
       side={
         <>
           <div className="key-row">
-            <KeyNumber label="atış (n)">
+            <KeyNumber label={mode === "both" ? "auditoriya: atış (n)" : "atış (n)"}>
               <AnimatedNumber value={n} format={formatInt} fast={fast} />
             </KeyNumber>
           </div>
@@ -124,6 +124,16 @@ export function DiceProjector({ audience, sim, mode, fast }: ProjectorProps<Dice
               <AnimatedNumber value={n > 0 ? m / n : null} format={(v) => formatProbability(v)} fast={fast} />
             </KeyNumber>
           </div>
+          {mode === "both" && simView && (
+            <div className="key-row">
+              <KeyNumber label="simulyasiya: atış (n)" tone="sim">
+                <AnimatedNumber value={simView.n} format={formatInt} fast={fast} />
+              </KeyNumber>
+              <KeyNumber label={<span className="math">simulyasiya W(A)</span>} tone="sim" detail={`${eventCount(simView.counts, event.faces)} / ${simView.n}`}>
+                <AnimatedNumber value={simView.n > 0 ? eventCount(simView.counts, event.faces) / simView.n : null} format={(v) => formatProbability(v)} fast={fast} />
+              </KeyNumber>
+            </div>
+          )}
           <p className="identity math">{event.label}: {"{"}{event.faces.join(", ")}{"}"}</p>
           {main && <p className="detail-line">{chiText(main)}</p>}
           <Legend

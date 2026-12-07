@@ -27,7 +27,7 @@ function BarChartSvg({
   width: W,
   height: H,
   groups,
-  yMax,
+  yMax: yMaxHint,
   yFormat,
   valueFormat,
   expected,
@@ -47,7 +47,15 @@ function BarChartSvg({
   ariaLabel: string;
 }) {
   const hatchId = `hatch${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const y = linearScale([0, yMax], [H - M.bottom, M.top]);
+  // yMax yalnız başlanğıc miqyasdır: dəyər ondan böyükdürsə ox genişlənir (sütun kəsilib yalan göstərməsin).
+  const dataMax = Math.max(
+    0,
+    ...groups.flatMap((g) => g.bars.map((b) => Math.max(b.value, b.interval?.upper ?? 0))),
+    ...(expected ?? []).map((v) => v ?? 0),
+    ...(truth ?? []).map((v) => v ?? 0),
+  );
+  const yMax = dataMax > yMaxHint ? (dataMax <= 1 ? Math.min(1, dataMax + 0.05) : dataMax * 1.05) : yMaxHint;
+  const y =linearScale([0, yMax], [H - M.bottom, M.top]);
   const slot = (W - M.left - M.right) / Math.max(groups.length, 1);
   const inner = slot * 0.72;
 

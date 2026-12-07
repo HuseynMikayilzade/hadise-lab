@@ -83,13 +83,20 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
       side={
         <>
           <div className="key-row">
-            <KeyNumber label="cavab (n)">
+            <KeyNumber label={mode === "both" ? "auditoriya (n)" : mode === "auto" ? "nümunə (n)" : "cavab (n)"}>
               <AnimatedNumber value={view.n} format={formatInt} fast={fast} />
             </KeyNumber>
             <KeyNumber label={<span className="math">ΣP</span>} tone="correct">
               {view.n > 0 ? formatProbability(shares.reduce((s, p) => s + p, 0)) : "-"}
             </KeyNumber>
           </div>
+          {mode === "both" && simView && (
+            <div className="key-row">
+              <KeyNumber label="simulyasiya (n)" tone="sim">
+                <AnimatedNumber value={simView.n} format={formatInt} fast={fast} />
+              </KeyNumber>
+            </div>
+          )}
           {view.n > 0 && <p className="identity math">{sumText} = 1</p>}
           <div className="mini-chart">
             <p className="chart-title">Bərabər imkanlıdırmı? Hər pay 0,25 ilə müqayisədə</p>
@@ -110,7 +117,11 @@ export function SeasonsProjector({ audience, sim, mode, fast }: ProjectorProps<S
               ]}
             />
           </div>
-          <p className="detail-line">{verdict(view)}</p>
+          <p className="detail-line">
+            {mode === "both" ? "Auditoriya: " : ""}
+            {verdict(view)}
+          </p>
+          {mode === "both" && simView && <p className="detail-line">Simulyasiya: {verdict(simView)}</p>}
         </>
       }
       takeaway={takeaway}
