@@ -27,6 +27,25 @@ function decadeTicks(min: number, max: number): number[] {
 }
 
 const M = { top: 16, right: 92, bottom: 40, left: 58 };
+const LABEL_GAP = 22;
+
+/**
+ * Sağdakı xətt etiketlərinin üst-üstə düşməməsi üçün: yaxın etiketlər şaquli aralanır
+ * (məs. "P(A) = 0,50" və "Həqiqət 0,50" eyni hündürlükdə olduqda).
+ */
+export function spreadLabels(ys: readonly number[], top: number, bottom: number): number[] {
+  const order = ys.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const out = new Array<number>(ys.length);
+  let prev = -Infinity;
+  for (const o of order) {
+    const v = Math.max(o.v, prev + LABEL_GAP);
+    out[o.i] = v;
+    prev = v;
+  }
+  // Aşağı kənardan çıxırsa, bütün dəstəni yuxarı sürüşdür.
+  const overflow = Math.max(0, prev - bottom);
+  return overflow > 0 ? out.map((v) => Math.max(top, v - overflow)) : out;
+}
 
 /**
  * Yaxınlaşma qrafiki: n artdıqca təxmin və onun intervalı. Auditoriya - bütöv xətt və dairə,
@@ -61,6 +80,7 @@ function ConvergenceChartSvg({
   const clampY = (v: number) => Math.min(Math.max(v, yDomain[0]), yDomain[1]);
   const xTicks = logX ? logTicks(1, maxN) : niceTicks(0, maxN, 5).filter((t) => t >= 1 || t === 0);
   const yTicks = logY ? decadeTicks(yDomain[0], yDomain[1]) : niceTicks(yDomain[0], yDomain[1], 4);
+  const labelYs = spreadLabels(refs.map((r) => y(clampY(r.value))), M.top, H - M.bottom);
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} preserveAspectRatio="xMidYMid meet">
@@ -81,10 +101,10 @@ function ConvergenceChartSvg({
         {xLabel}
       </text>
 
-      {refs.map((r) => (
+      {refs.map((r, i) => (
         <g key={`${r.kind}${r.label}`} className={`ref ref-${r.kind}`}>
           <line x1={M.left} x2={W - M.right} y1={y(clampY(r.value))} y2={y(clampY(r.value))} />
-          <text x={W - M.right + 14} y={y(clampY(r.value))} dominantBaseline="middle">
+          <text x={W - M.right + 14} y={labelYs[i]} dominantBaseline="middle">
             {r.label}
           </text>
         </g>

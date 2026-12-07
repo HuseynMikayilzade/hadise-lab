@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EXPERIMENTS } from "@/experiments/registry";
 import { LAB_GUIDES, LAB_PURPOSE } from "@/experiments/guide";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PHONES } from "@/experiments/registry.phone";
 import type { ExperimentId } from "@/experiments/types";
 import { useVersionedPoll } from "@/components/hooks/useVersionedPoll";
@@ -105,6 +106,7 @@ export function PhoneApp({ code }: { code: string }) {
               ))}
             </ol>
           </details>
+          <ErrorBoundary resetKey={`${shown}:${control.epoch}`}>
           <Phone
             code={code}
             exp={shown}
@@ -114,6 +116,7 @@ export function PhoneApp({ code }: { code: string }) {
             draft={drafts.current.get(shown)}
             setDraft={setDraft(shown)}
           />
+          </ErrorBoundary>
           </>
         )}
       </div>

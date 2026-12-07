@@ -24,13 +24,15 @@ export function EngineControls({
   onAction: (action: EngineAction) => void;
 }) {
   const running = snapshot?.running ?? false;
+  // Mühərrik bu eksperiment üçün hazır olana qədər (snapshot yoxdur) düymələr basılmır - əks halda basış itir.
+  const ready = snapshot !== null;
   const tps = snapshot?.tps ?? 10;
   return (
     <div className="controls engine-controls" role="group" aria-label="Avtonom rejim">
-      <button type="button" className="ctl ctl-primary" onClick={() => onAction({ kind: "toggleRun" })} aria-keyshortcuts="Space">
-        {running ? "Dayandır" : "Başlat"}
+      <button type="button" className="ctl ctl-primary" disabled={!ready} onClick={() => onAction({ kind: "toggleRun" })} aria-keyshortcuts="Space">
+        {!ready ? "Yüklənir…" : running ? "Dayandır" : "Başlat"}
       </button>
-      <button type="button" className="ctl" onClick={() => onAction({ kind: "step" })} aria-keyshortcuts="S">
+      <button type="button" className="ctl" disabled={!ready} onClick={() => onAction({ kind: "step" })} aria-keyshortcuts="S">
         Bir addım
       </button>
       <div className="segmented small" role="radiogroup" aria-label="Sürət (sınaq/saniyə)">

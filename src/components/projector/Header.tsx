@@ -68,15 +68,17 @@ export function Header({
 }
 
 /** Böyük QR (başlanğıcda və "QR-ı böyüt" ilə). */
-export function QrDock({ joinUrl, onClose }: { joinUrl: string; onClose: () => void }) {
+export function QrDock({ joinUrl, onClose, inline = false }: { joinUrl: string; onClose?: () => void; inline?: boolean }) {
   return (
-    <div className="qr-dock">
+    <div className={`qr-dock ${inline ? "inline" : ""}`}>
       <p className="qr-dock-title">Telefonla skan edin</p>
       {joinUrl && <QRCodeSVG value={joinUrl} size={512} marginSize={2} fgColor="#22333B" title="Qoşulma linki" className="qr-large" />}
       <p className="join-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
-      <button type="button" className="ctl" onClick={onClose}>
-        QR-ı kiçilt
-      </button>
+      {onClose && (
+        <button type="button" className="ctl" onClick={onClose}>
+          QR-ı kiçilt
+        </button>
+      )}
     </div>
   );
 }

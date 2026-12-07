@@ -5,13 +5,15 @@ import { EXPERIMENT_IDS, RUN_MODE_LABELS, type ExperimentControl, type Experimen
 
 export type PresenterAction =
   | { kind: "select"; exp: ExperimentId | null }
+  | { kind: "stepLab"; dir: 1 | -1 }
   | { kind: "mode"; mode: RunMode }
   | { kind: "toggleOpen" }
   | { kind: "reveal" }
   | { kind: "hide" }
   | { kind: "next" }
   | { kind: "prev" }
-  | { kind: "reset" };
+  | { kind: "reset" }
+  | { kind: "resetAll" };
 
 const MODES: readonly RunMode[] = ["audience", "auto", "both"];
 
@@ -29,8 +31,21 @@ export function PresenterControls({
 }) {
   const def = active ? EXPERIMENTS[active] : null;
   const steps = def?.steps ?? 1;
+  const index = active ? EXPERIMENT_IDS.indexOf(active) : -1;
+  const prev = index > 0 ? EXPERIMENT_IDS[index - 1] : null;
+  const next = index < EXPERIMENT_IDS.length - 1 ? EXPERIMENT_IDS[index + 1] : null;
   return (
     <div className="controls" role="group" aria-label="Təqdimatçı idarəsi">
+      <button
+        type="button"
+        className="ctl"
+        disabled={index < 0}
+        onClick={() => onAction({ kind: "stepLab", dir: -1 })}
+        aria-keyshortcuts="ArrowLeft"
+        title={prev ? `Əvvəlki: ${EXPERIMENTS[prev].title}` : "Gözləmə ekranı"}
+      >
+        ← Əvvəlki
+      </button>
       <label className="control-select">
         <span className="sr-only">Eksperiment</span>
         <select value={active ?? ""} onChange={(e) => onAction({ kind: "select", exp: (e.target.value || null) as ExperimentId | null })}>
@@ -42,6 +57,21 @@ export function PresenterControls({
           ))}
         </select>
       </label>
+      <button
+        type="button"
+        className="ctl ctl-primary"
+        disabled={!next}
+        onClick={() => next && onAction({ kind: "stepLab", dir: 1 })}
+        aria-keyshortcuts="ArrowRight"
+        title={next ? `Növbəti: ${EXPERIMENTS[next].title}` : undefined}
+      >
+        {next ? `Növbəti: ${index + 2}. ${EXPERIMENTS[next].title} →` : "Sonuncu laboratoriya"}
+      </button>
+      {!demo && active === null && (
+        <button type="button" className="ctl ctl-quiet" onClick={() => onAction({ kind: "resetAll" })}>
+          Hamısını sıfırla
+        </button>
+      )}
       {active && control && (
         <>
           {!demo && (
