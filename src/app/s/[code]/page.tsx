@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ProjectorApp } from "@/components/projector/ProjectorApp";
 import { isValidSessionCode } from "@/lib/session-code";
+import { EXPERIMENT_IDS, type ExperimentId } from "@/experiments/types";
 
 export default async function ScreenPage({
   params,
@@ -13,5 +14,6 @@ export default async function ScreenPage({
   const normalized = code.toLowerCase();
   if (!isValidSessionCode(normalized)) notFound();
 
-  return <ProjectorApp code={normalized} demo={"demo" in query} admin={"admin" in query} />;
+  const exp = typeof query.exp === "string" && (EXPERIMENT_IDS as readonly string[]).includes(query.exp) ? (query.exp as ExperimentId) : null;
+  return <ProjectorApp code={normalized} demo={"demo" in query} admin={"admin" in query} initialExp={exp} />;
 }

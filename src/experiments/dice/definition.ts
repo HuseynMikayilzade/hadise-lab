@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { chiSquareGof, type ChiSquareResult } from "@/lib/engine/chisq";
 import { dirichletFromCounts, dirichletMarginal, betaMean, credibleInterval } from "@/lib/engine/conjugate";
@@ -76,7 +77,7 @@ export type DiceTypes = {
 export const dice: ExperimentDefinition<DiceTypes> = {
   id: "dice",
   title: "Zər laboratoriyası",
-  slideRef: "Slayd 4-6, 13-14: sınaq, Ω, klassik və statistik tərif",
+  slideRef: slideLabel("dice"),
   phoneInstruction: "Zəri atın - hər atış serverdə təsadüfi yaranır.",
   phoneDuringAuto: "watch",
   inputSchema: z.object({}).strict(),

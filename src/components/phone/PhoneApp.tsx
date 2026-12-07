@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EXPERIMENTS } from "@/experiments/registry";
+import { LAB_GUIDES, LAB_PURPOSE } from "@/experiments/guide";
 import { PHONES } from "@/experiments/registry.phone";
 import type { ExperimentId } from "@/experiments/types";
 import { useVersionedPoll } from "@/components/hooks/useVersionedPoll";
@@ -83,13 +84,27 @@ export function PhoneApp({ code }: { code: string }) {
           <div className="phone-screen center">
             <h1>Növbəti eksperimenti gözləyin</h1>
             <p className="phone-hint">Bu səhifəni açıq saxlayın - eksperiment başlayanda özü açılacaq.</p>
+            <p className="phone-about">{LAB_PURPOSE}</p>
           </div>
         ) : watching ? (
           <div className="phone-screen center">
             <h1>{def.title}</h1>
             <p className="phone-instruction">Bu eksperiment avtonom işləyir - ekrana baxın.</p>
+            <p className="phone-about">{LAB_GUIDES[shown].goal}</p>
+            <p className="phone-hint">Ekranda: {LAB_GUIDES[shown].watchFor.join("; ")}.</p>
           </div>
         ) : (
+          <>
+          <details className="phone-guide">
+            <summary>Bu eksperiment nə üçündür?</summary>
+            <p className="phone-guide-slide">Slayd {LAB_GUIDES[shown].slide} · {LAB_GUIDES[shown].concept}</p>
+            <p>{LAB_GUIDES[shown].goal}</p>
+            <ol>
+              {LAB_GUIDES[shown].audienceSteps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          </details>
           <Phone
             code={code}
             exp={shown}
@@ -99,6 +114,7 @@ export function PhoneApp({ code }: { code: string }) {
             draft={drafts.current.get(shown)}
             setDraft={setDraft(shown)}
           />
+          </>
         )}
       </div>
       {failed && <p className="offline-note">Bağlantı zəifdir - cavablar bağlantı bərpa olunanda göndərilə bilər.</p>}

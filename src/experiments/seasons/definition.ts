@@ -1,3 +1,4 @@
+import { slideLabel } from "../guide";
 import { z } from "zod";
 import { chiSquareGof, type ChiSquareResult } from "@/lib/engine/chisq";
 import { betaMean, credibleInterval, dirichletFromCounts, dirichletMarginal } from "@/lib/engine/conjugate";
@@ -68,7 +69,7 @@ export type SeasonsTypes = {
 export const seasons: ExperimentDefinition<SeasonsTypes> = {
   id: "seasons",
   title: "Fəsillər: tam qrup",
-  slideRef: "Slayd 8, 15-17: tam qrup, bərabər imkanlı hadisələr, Kolmoqorov aksiomları",
+  slideRef: slideLabel("seasons"),
   phoneInstruction: "Hansı fəsildə doğulmusunuz?",
   phoneDuringAuto: "watch",
   inputSchema: z.object({ season: z.enum(SEASON_IDS) }),

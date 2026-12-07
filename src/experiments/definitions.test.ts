@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cryptoRng, seededRng } from "@/lib/engine/rng";
 import { DEFAULT_CONTROL } from "@/lib/session/types";
 import { EXPERIMENTS } from "./registry";
+import { LAB_GUIDES } from "./guide";
 import { EXPERIMENT_IDS, type AnyExperiment, type EngineParams } from "./types";
 import type { DiceSummary } from "./dice/definition";
 import type { VennSummary } from "./venn/definition";
@@ -45,6 +46,26 @@ describe("every experiment definition", () => {
   it.each(["dice", "seasons", "venn", "bayes-test", "ab-test"] as const)("%s draws varying hidden truths across crypto runs", (id) => {
     const truths = Array.from({ length: 20 }, () => JSON.stringify(run(EXPERIMENTS[id], 1, null).truth));
     expect(new Set(truths).size).toBeGreaterThan(1);
+  });
+});
+
+describe("lab guides", () => {
+  it.each(EXPERIMENT_IDS)("%s has a complete guide pointing at a real slide", (id) => {
+    const g = LAB_GUIDES[id];
+    expect(g).toBeDefined();
+    for (const s of [g.slide, ...(g.relatedSlides ?? [])]) {
+      expect(s).toBeGreaterThanOrEqual(1);
+      expect(s).toBeLessThanOrEqual(20);
+    }
+    expect(g.goal.length).toBeGreaterThan(20);
+    expect(g.audienceSteps.length).toBeGreaterThan(0);
+    expect(g.presenterSteps.length).toBeGreaterThan(0);
+    expect(EXPERIMENTS[id].slideRef).toContain(`${g.slide}`);
+  });
+
+  it("each lab owns a different main slide (one QR per slide)", () => {
+    const slides = EXPERIMENT_IDS.map((id) => LAB_GUIDES[id].slide);
+    expect(new Set(slides).size).toBe(slides.length);
   });
 });
 
